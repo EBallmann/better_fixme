@@ -11,7 +11,8 @@ class ColSelect(QWidget):
 
     def __init__(self,bName=""):
         super().__init__()
-
+        
+        self.name = bName
         main_layout = QHBoxLayout(self)
         main_layout.setContentsMargins(0, 0, 0, 0)
 
@@ -63,9 +64,8 @@ class ColSelect(QWidget):
         self.applyScaleChange.emit(self, value, operation)
 
 class ArrowBtn(QWidget):
-    applyScaleChange = pyqtSignal(object,str,int)  # value + operation
 
-    def __init__(self,bName=""):
+    def __init__(self):
         super().__init__()
 
         main_layout = QVBoxLayout(self)
@@ -93,8 +93,6 @@ class ArrowBtn(QWidget):
         left = QPushButton("←")
         right = QPushButton("→")
 
-        
-
         dx_layout.addWidget(QLabel("ΔX"))
         dx_layout.addWidget(self.step_x)
         dy_layout.addWidget(QLabel("ΔY"))
@@ -113,3 +111,9 @@ class ArrowBtn(QWidget):
         main_layout.addLayout(top_layout)
         main_layout.addLayout(bot_layout)
 
+    def set_step(self,axis,col,db_manager):
+        data = db_manager.get_col(col) 
+        if axis.upper() == "X":
+            self.step_x.setValue(round(0.05*(max(data)-min(data))))
+        elif axis.upper() == "Y":
+            self.step_y.setValue(round(0.05*(max(data)-min(data))))

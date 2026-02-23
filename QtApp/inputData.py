@@ -3,6 +3,9 @@ import pandas as pd
 import numpy as np
 from glob import glob
 from PyQt5.QtWidgets import QFileDialog, QMessageBox, QWidget
+from PyQt5.QtCore import pyqtSignal
+
+from DataManager.dbManager import DbManager
 
 
 #Code for the input of the .raw file
@@ -22,6 +25,8 @@ def get_input_path():
     return None
 
 class InputWidget(QWidget):
+    db_loaded = pyqtSignal()
+
     def __init__(self):
         super().__init__()
 
@@ -36,20 +41,18 @@ class InputWidget(QWidget):
             return
 
         self.load_raw_file(filepath)
-
+        self.dbManager = DbManager(*self.get_df_data())
+        self.db_loaded.emit()
+        
     def load_raw_file(self,filepath):
         if os.path.isdir(filepath):
             raws = glob(os.path.join(filepath, "*raw"))
             if not raws:
                 QMessageBox.critical(self,"No data", "No .raw file found in folder.")
                 return
-            raw_file = raws[0]
+            self.raw_file = raws[0]
         else:
-            raw_file = filepath
-
-        self.raw_file = raw_file
-        self.data_folder = os.path.dirname(raw_file)
-        self.cut_info_file = os.path.join(self.data_folder, "cut_info.txt")
+            self.raw_file = filepath
 
         with open(self.raw_file, "r") as f:
             for line in f:
@@ -64,7 +67,7 @@ class InputWidget(QWidget):
         self.units = unit_line.lstrip("#").strip().split(" ")
 
         self.df = pd.read_csv(
-            raw_file,
+            self.raw_file,
             delimiter=" ",
             comment="#",
             skiprows=8,

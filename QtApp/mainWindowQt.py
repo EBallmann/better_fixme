@@ -8,7 +8,7 @@ from PyQt5.QtWidgets import QApplication, QMainWindow, QWidget, QPushButton, QVB
 
 from QtApp.buttonsQt import ColSelect, ArrowBtn
 from QtApp.inputData import InputWidget
-from QtApp.plotQt import PlotWidget
+from QtApp.plotQt import PlotWidget, ColPlot
 from DataManager.dbManager import DbManager
 
 #Code for main window. It works for the UI placement, button conections and as a bridge for other functions
@@ -22,46 +22,42 @@ class MainWindow(QMainWindow):
         main_layout = QHBoxLayout(central)
 
         controls = QVBoxLayout()
-        self.plot_widget = PlotWidget()
+        self.plot_widget = PlotWidget(parent=self)
         main_layout.addLayout(controls, 1)
         main_layout.addWidget(self.plot_widget, 5)
 
         # ---- Buttons ----
         self.input_btn =QPushButton("Open .raw file")
         self.reset_btn = QPushButton("Reset points position")
-        self.x_axis_layout = ColSelect("X axis")
-        self.y_axis_layout = ColSelect("Y axis")
+        self.x_axis = ColSelect("X axis")
+        self.y_axis = ColSelect("Y axis")
         self.arrows = ArrowBtn()
         self.test = QPushButton("Test")
 
         # ---- Connections ----
         self.input = InputWidget()
         self.input_btn.clicked.connect(self.input.open_file)
-
-        #self.x_axis_layout.clicked.connect(self.select_col)
-        #self.y_axis_layout.clicked.connect(self.export_df_to_plot)
+        self.input.db_loaded.connect(self.init_col)
 
         # ---- controls Widget order ----
         controls.addWidget(self.input_btn)
-        controls.addWidget(self.x_axis_layout)
-        controls.addWidget(self.y_axis_layout)
+        controls.addWidget(self.x_axis)
+        controls.addWidget(self.y_axis)
         controls.addWidget(self.arrows)
         controls.addWidget(self.reset_btn)
         controls.addWidget(self.test)
         controls.addStretch()
 
         # ---- test btn ----
-        self.test.clicked.connect(self.export_df)
+        self.test.clicked.connect(self.temp_func)
 
     def temp_func(self):
-        pass
+        print("test")
 
-    def export_df(self):
-        self.db = DbManager(*self.input.get_df_data())
-
-if __name__ == "__main__":
-    app = QApplication(sys.argv)
-    window = MainWindow()
-
-    window.show()
-    sys.exit(app.exec_())
+    def init_col(self):
+        self.x_col = ColPlot("X",self.input.dbManager.col_list)
+        self.y_col = ColPlot("Y",self.input.dbManager.col_list)
+        self.x_axis.btn.clicked.connect(self.x_col.select_col)
+        self.y_axis.btn.clicked.connect(self.y_col.select_col)
+        self.x_col.col_selected.connect(lambda: self.plot_widget.set_axis(self.x_col.axis,self.x_col.col,self.input.dbManager))
+        self.y_col.col_selected.connect(lambda: self.plot_widget.set_axis(self.y_col.axis,self.y_col.col,self.input.dbManager))

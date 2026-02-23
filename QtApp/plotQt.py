@@ -2,24 +2,44 @@ from matplotlib.backends.backend_qt5agg import FigureCanvasQTAgg as FigureCanvas
 from matplotlib.backends.backend_qt5agg import NavigationToolbar2QT as NavigationToolbar
 from matplotlib.figure import Figure
 from PyQt5.QtWidgets import QWidget, QVBoxLayout, QMessageBox, QInputDialog
+from PyQt5.QtCore import pyqtSignal
 import numpy as np
 
 
 #Code for the plot visualisation
 class PlotWidget(QWidget):
-    def __init__(self):
+    def __init__(self,parent=None):
         super().__init__()
         self.fig = Figure()
         self.ax = self.fig.add_subplot(111)
         self.canvas = FigureCanvas(self.fig)
         self.toolbar = NavigationToolbar(self.canvas, self)
+        self.main_window = parent
 
         plot_layout = QVBoxLayout()
         plot_layout.addWidget(self.toolbar)
         plot_layout.addWidget(self.canvas)
         self.setLayout(plot_layout)
-
         self.canvas.mpl_connect("button_press_event", self.onclick)
+        self.x = []
+        self.y = []
+
+    def set_axis(self,axis,col,db_manager):
+        data = db_manager.get_col(col)
+        if axis.upper() == "X":
+            self.x = data
+            self.col_x = col
+        elif axis.upper() == "Y":
+            self.y = data
+            self.col_y = col
+        self.main_window.arrows.set_step(axis,col,db_manager)
+        if len(self.x)==len(self.y):
+            self.test_draw()
+
+    def test_draw(self):
+        self.ax.autoscale_view()
+        self.ax.plot(self.x,self.y)
+        self.canvas.draw_idle()
 
     def draw_plot(self, preserve_limits = True):
         if preserve_limits:
@@ -84,18 +104,21 @@ class PlotWidget(QWidget):
         #self.draw_plot()
 
 class ColPlot(QWidget):
-    def __init__(self,axis):
+    col_selected = pyqtSignal(object)
+
+    def __init__(self,axis,col_list):
         super().__init__()
         self.axis = axis
+        self.col_list = col_list
 
-    def select_col(self, df):
-        column_labels = list(df.columns)
-        print(column_labels)
+    def select_col(self):
         self.col, _ = QInputDialog.getItem(
             self,
             f"Select {self.axis.upper()} column",
             f"Choose column for {self.axis.upper()} axis:",
-            column_labels,
+            self.col_list,
             0,
             False
         )
+        self.col_selected.emit(self)
+
