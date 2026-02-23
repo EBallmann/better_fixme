@@ -1,0 +1,4 @@
+pointBefore=0
+pointAfter=66445
+dx=10265.72
+dy=0.0

@@ -2,7 +2,6 @@ import sys
 import os
 import numpy as np
 import pandas as pd
-import matplotlib.pyplot as plt
 from glob import glob
 from PyQt5.QtWidgets import (
     QApplication, QMainWindow, QWidget, QPushButton, QLabel, QFileDialog, QMessageBox,
@@ -72,7 +71,7 @@ class CutApp(QMainWindow):
         x_axis_layout.addWidget(self.change_x_btn)
         x_axis_layout.addWidget(self.x_menu_btn)
 
-        controls.addLayout(x_axis_layout)
+
         self.change_y_btn = QPushButton("Change Y axis")
         self.change_y_btn.clicked.connect(lambda: self.select_col("y"))
 
@@ -188,7 +187,8 @@ class CutApp(QMainWindow):
         
         controls.addWidget(self.open_file_btn)
         controls.addWidget(self.change_y_btn)
-        controls.addLayout(scale_layout)
+        controls.addLayout(x_axis_layout)
+        #controls.addLayout(scale_layout)
         controls.addLayout(cut_buttons_layout)
         controls.addWidget(self.reset_cut_btn)
         controls.addWidget(self.cut_bun)
@@ -256,7 +256,6 @@ class CutApp(QMainWindow):
         self.select_col("y")
 
         self.draw_plot(preserve_limits=False)
-
 
     def select_col(self,axis,draw=True):
         if hasattr(self,"df") is False:

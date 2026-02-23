@@ -1,0 +1,115 @@
+from PyQt5.QtWidgets import (
+    QWidget, QPushButton, QLabel, QVBoxLayout, QHBoxLayout, QDoubleSpinBox, QRadioButton,
+    QMenu, QWidgetAction, QRadioButton
+)
+from PyQt5.QtCore import pyqtSignal
+
+
+#Code for helper functions to organize the buttons
+class ColSelect(QWidget):
+    applyScaleChange = pyqtSignal(object, float, str)  # value + operation
+
+    def __init__(self,bName=""):
+        super().__init__()
+
+        main_layout = QHBoxLayout(self)
+        main_layout.setContentsMargins(0, 0, 0, 0)
+
+        # Main button
+        self.btn = QPushButton(bName)
+
+        # Gear button
+        self.menu_btn = QPushButton("⚙")
+        self.menu_btn.setFixedWidth(30)
+
+        main_layout.addWidget(self.btn)
+        main_layout.addWidget(self.menu_btn)
+
+        # ---- Menu ----
+        self.menu = QMenu(self)
+
+        scale_widget = QWidget()
+        scale_layout = QVBoxLayout(scale_widget)
+
+        scale_layout.addWidget(QLabel("Scale value"))
+
+        self.scale = QDoubleSpinBox()
+        self.scale.setDecimals(6)
+        self.scale.setRange(-1e6, 1e6)
+        self.scale.setValue(1.0)
+        scale_layout.addWidget(self.scale)
+
+        self.multiply = QRadioButton("Multiply")
+        self.divide = QRadioButton("Divide")
+        self.multiply.setChecked(True)
+
+        self.apply = QPushButton("Apply")
+        self.apply.clicked.connect(self.setScale)
+
+        scale_layout.addWidget(self.multiply)
+        scale_layout.addWidget(self.divide)
+        scale_layout.addWidget(self.apply)
+        scale_layout.addStretch()
+
+        action = QWidgetAction(self.menu)
+        action.setDefaultWidget(scale_widget)
+        self.menu.addAction(action)
+
+        self.menu_btn.setMenu(self.menu)
+
+    def setScale(self):
+        value = self.scale.value()
+        operation = "multiply" if self.multiply.isChecked() else "divide"
+        self.applyScaleChange.emit(self, value, operation)
+
+class ArrowBtn(QWidget):
+    applyScaleChange = pyqtSignal(object,str,int)  # value + operation
+
+    def __init__(self,bName=""):
+        super().__init__()
+
+        main_layout = QVBoxLayout(self)
+        main_layout.setContentsMargins(0, 0, 0, 0)
+
+        top_layout = QHBoxLayout()
+        bot_layout = QHBoxLayout()
+        top_layout.setContentsMargins(0, 0, 0, 0)
+        bot_layout.setContentsMargins(0, 0, 0, 0)
+
+        dx_layout = QHBoxLayout()
+        dy_layout = QHBoxLayout()
+        
+        self.step_x = QDoubleSpinBox()
+        self.step_x.setDecimals(4)
+        self.step_x.setRange(0, 1e6)
+
+        self.step_y = QDoubleSpinBox()
+        self.step_y.setDecimals(4)
+        self.step_y.setRange(0, 1e6)        
+
+        # Arrow buttons
+        up = QPushButton("↑")
+        down = QPushButton("↓")
+        left = QPushButton("←")
+        right = QPushButton("→")
+
+        
+
+        dx_layout.addWidget(QLabel("ΔX"))
+        dx_layout.addWidget(self.step_x)
+        dy_layout.addWidget(QLabel("ΔY"))
+        dy_layout.addWidget(self.step_y)
+    
+        top_layout.addLayout(dx_layout,1)
+        top_layout.addWidget(up,1)
+        top_layout.addLayout(dy_layout,1)
+
+        bot_layout.addWidget(left)
+        bot_layout.addWidget(down)
+        bot_layout.addWidget(right)
+
+        up.setFixedWidth(140)
+
+        main_layout.addLayout(top_layout)
+        main_layout.addLayout(bot_layout)
+
