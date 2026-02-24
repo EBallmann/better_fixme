@@ -8,6 +8,18 @@ from PyQt5.QtCore import pyqtSignal
 from DataManager.dbManager import DbManager
 
 
+# THE INPUT SHOULD HAVE THIS STRUCTURE, IF NOT CHANGE load_raw_file()
+
+# Chemin de fichier: xxxxx
+# Essai: xxxxx
+# Executions d'essai: xxxxxx
+# Date
+# 
+# 
+# column names
+# units
+
+
 #Code for the input of the .raw file
 def get_input_path():
     if len(sys.argv) > 1:
@@ -25,10 +37,10 @@ def get_input_path():
     return None
 
 class InputWidget(QWidget):
-    db_loaded = pyqtSignal()
-
-    def __init__(self):
-        super().__init__()
+    set_data = pyqtSignal(str,pd.core.frame.DataFrame,list,list)
+    def __init__(self,parent=None):
+        super().__init__(parent)
+        self.main_window = parent
 
     def open_file(self):
         filepath, _ = QFileDialog.getOpenFileName(
@@ -39,10 +51,9 @@ class InputWidget(QWidget):
         )
         if not filepath:
             return
-
+        
         self.load_raw_file(filepath)
-        self.dbManager = DbManager(*self.get_df_data())
-        self.db_loaded.emit()
+        self.set_data.emit(*self.get_df_data())
         
     def load_raw_file(self,filepath):
         if os.path.isdir(filepath):
@@ -56,13 +67,16 @@ class InputWidget(QWidget):
 
         with open(self.raw_file, "r") as f:
             for line in f:
+                if line.startswith("# Essai:"):
+                    name_line = line
                 if line.startswith("#") and "temps  " in line.lower():
                     header_line = line
                     continue
                 if line.startswith("#") and "sec " in line.lower() and " mm " in line.lower():
                     unit_line = line
                     break
-
+        
+        self.name = name_line.lstrip("#").strip().split(" ")[1]
         self.columns = header_line.lstrip("#").strip().split("  ")
         self.units = unit_line.lstrip("#").strip().split(" ")
 
@@ -75,4 +89,4 @@ class InputWidget(QWidget):
         )
 
     def get_df_data(self):
-        return self.df, self.columns, self.units
+        return self.name, self.df, self.columns, self.units

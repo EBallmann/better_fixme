@@ -1,6 +1,6 @@
 from PyQt5.QtWidgets import (
     QWidget, QPushButton, QLabel, QVBoxLayout, QHBoxLayout, QDoubleSpinBox, QRadioButton,
-    QMenu, QWidgetAction, QRadioButton
+    QMenu, QWidgetAction, QRadioButton, QButtonGroup
 )
 from PyQt5.QtCore import pyqtSignal
 
@@ -11,6 +11,7 @@ class ColSelect(QWidget):
 
     def __init__(self,bName=""):
         super().__init__()
+
         
         self.name = bName
         main_layout = QHBoxLayout(self)
@@ -64,9 +65,12 @@ class ColSelect(QWidget):
         self.applyScaleChange.emit(self, value, operation)
 
 class ArrowBtn(QWidget):
-
-    def __init__(self):
-        super().__init__()
+    add_delta = pyqtSignal(float,str)
+    def __init__(self,parent=None):
+        super().__init__(parent)
+        
+        self.main_window = parent
+        self.db_manager = self.main_window.db
 
         main_layout = QVBoxLayout(self)
         main_layout.setContentsMargins(0, 0, 0, 0)
@@ -111,9 +115,62 @@ class ArrowBtn(QWidget):
         main_layout.addLayout(top_layout)
         main_layout.addLayout(bot_layout)
 
-    def set_step(self,axis,col,db_manager):
-        data = db_manager.get_col(col) 
+        up.clicked.connect(lambda:self.arrowMovement("up"))
+        left.clicked.connect(lambda:self.arrowMovement("left"))
+        down.clicked.connect(lambda:self.arrowMovement("down"))
+        right.clicked.connect(lambda:self.arrowMovement("right"))
+
+    def set_step(self,axis,col):
+        data = self.db_manager.get_col_plus_delta(col) 
+        delta = round(0.05*(max(data)-min(data))*100)/100
         if axis.upper() == "X":
-            self.step_x.setValue(round(0.05*(max(data)-min(data))))
+            self.step_x.setValue(delta)
         elif axis.upper() == "Y":
-            self.step_y.setValue(round(0.05*(max(data)-min(data))))
+            self.step_y.setValue(delta)
+    
+    def arrowMovement(self,direction):
+        if direction in ["left","down"]:
+            m = -1
+        else:
+            m = 1
+        if direction in ["left","right"]:
+            self.add_delta.emit(m*self.step_x.value(),"X")
+        elif direction in ["up","down"]:
+            self.add_delta.emit(m*self.step_y.value(),"Y")
+
+class BeforeAfter(QWidget):
+    before_after = pyqtSignal(str)
+    def __init__(self):
+        super().__init__()
+
+        main_layout = QHBoxLayout()
+        main_layout.setContentsMargins(0, 0, 0, 0)
+        self.setLayout(main_layout)
+
+        self.btn_after = QPushButton("Cut after")
+        self.btn_before = QPushButton("Cut before")
+        
+        main_layout.addWidget(self.btn_before)
+        main_layout.addWidget(self.btn_after)
+
+        self.btn_before.setCheckable(True)
+        self.btn_after.setCheckable(True)
+        self.btn_after.setChecked(True)
+
+        self.group = QButtonGroup(self)
+        self.group.setExclusive(True)
+        self.group.addButton(self.btn_before)
+        self.group.addButton(self.btn_after)
+
+        self.btn_before.clicked.connect(self.set_mode_b)
+        self.btn_after.clicked.connect(self.set_mode_a)
+
+    def set_mode_b(self):
+        self.btn_after.setChecked(False)
+        self.before_after.emit("Cut before")
+        self.btn_before.setChecked(True)
+
+    def set_mode_a(self):
+        self.btn_before.setChecked(False)
+        self.before_after.emit("Cut after")
+        self.btn_after.setChecked(True)

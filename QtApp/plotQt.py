@@ -8,72 +8,78 @@ import numpy as np
 
 #Code for the plot visualisation
 class PlotWidget(QWidget):
+    before = pyqtSignal(int)
+    after = pyqtSignal(int)
     def __init__(self,parent=None):
         super().__init__()
         self.fig = Figure()
         self.ax = self.fig.add_subplot(111)
         self.canvas = FigureCanvas(self.fig)
         self.toolbar = NavigationToolbar(self.canvas, self)
+
         self.main_window = parent
+        self.db_manager = self.main_window.db
 
         plot_layout = QVBoxLayout()
         plot_layout.addWidget(self.toolbar)
         plot_layout.addWidget(self.canvas)
         self.setLayout(plot_layout)
-        self.canvas.mpl_connect("button_press_event", self.onclick)
-        self.x = []
-        self.y = []
 
-    def set_axis(self,axis,col,db_manager):
-        data = db_manager.get_col(col)
+        self.canvas.mpl_connect("button_press_event", self.onclick)
+        
+        self.col_x = ""
+        self.col_y = ""
+        self.mode = "Cut after"
+
+    def set_axis(self,axis,col):
         if axis.upper() == "X":
-            self.x = data
             self.col_x = col
         elif axis.upper() == "Y":
-            self.y = data
             self.col_y = col
-        self.main_window.arrows.set_step(axis,col,db_manager)
-        if len(self.x)==len(self.y):
-            self.test_draw()
+        self.main_window.arrows.set_step(axis,col)
+        if self.col_x != "" and self.col_y != "":
+            self.draw_main_plot()
+
+    def setMode(self,mode):
+        self.mode = mode
 
     def test_draw(self):
+        self.ax.clear()
+        x = self.db_manager.get_col_plus_delta(self.col_x)
+        y = self.db_manager.get_col_plus_delta(self.col_y)
+        self.ax.plot(x,y)
+        self.fig.tight_layout() 
         self.ax.autoscale_view()
-        self.ax.plot(self.x,self.y)
+        
         self.canvas.draw_idle()
-
-    def draw_plot(self, preserve_limits = True):
-        if preserve_limits:
-            xlim = self.ax.get_xlim()
-            ylim = self.ax.get_ylim()
-
+    
+    def draw_main_plot(self):
         self.ax.clear()
         self.ax.set_xlabel(self.col_x)
         self.ax.set_ylabel(self.col_y)
+
+        x = self.db_manager.get_col_plus_delta(self.col_x)
+        y = self.db_manager.get_col_plus_delta(self.col_y)
         self.fig.tight_layout()
 
+        pointBefore = self.db_manager.pointBefore
+        pointAfter = self.db_manager.pointAfter
+
         self.ax.plot(
-            self.x[:self.pointBefore + 1],
-            self.y[:self.pointBefore + 1],
+            x[:pointBefore + 1],
+            y[:pointBefore + 1],
             "gray", marker="*", linestyle=""
         )
         self.ax.plot(
-            self.x[self.pointAfter:],
-            self.y[self.pointAfter:],
+            x[pointAfter:],
+            y[pointAfter:],
             "gray", marker="*", linestyle=""
         )
         self.ax.plot(
-            self.x[self.pointBefore:self.pointAfter + 1],
-            self.y[self.pointBefore:self.pointAfter + 1],
+            x[pointBefore:pointAfter + 1],
+            y[pointBefore:pointAfter + 1],
             "r*", linestyle="-"
         )
-
-        if preserve_limits:
-            self.ax.set_xlim(xlim)
-            self.ax.set_ylim(ylim)
-        else:
-            self.ax.relim()
-            self.ax.autoscale_view()
-            self._has_drawn = True
 
         self.canvas.draw_idle()
 
@@ -84,8 +90,13 @@ class PlotWidget(QWidget):
             return
         if self.toolbar.mode != "":
             return
+        if self.col_x == "" or self.col_y == "":
+            return
+        
+        x = self.db_manager.get_col_plus_delta(self.col_x)
+        y = self.db_manager.get_col_plus_delta(self.col_y)
 
-        points = np.column_stack([self.x, self.y])
+        points = np.column_stack([x, y])
         points_px = self.ax.transData.transform(points)
         click_px = np.array([event.x, event.y])
 
@@ -95,13 +106,12 @@ class PlotWidget(QWidget):
         )
 
         idx = np.argmin(distances)
-
         if self.mode == "Cut after":
-            self.pointAfter = idx
+            self.after.emit(idx)
         else:
-            self.pointBefore = idx
+            self.before.emit(idx)
 
-        #self.draw_plot()
+        self.draw_main_plot()
 
 class ColPlot(QWidget):
     col_selected = pyqtSignal(object)
