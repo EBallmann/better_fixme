@@ -1,7 +1,7 @@
 from matplotlib.backends.backend_qt5agg import FigureCanvasQTAgg as FigureCanvas
 from matplotlib.backends.backend_qt5agg import NavigationToolbar2QT as NavigationToolbar
 from matplotlib.figure import Figure
-from PyQt5.QtWidgets import QWidget, QVBoxLayout, QMessageBox, QInputDialog
+from PyQt5.QtWidgets import QWidget, QVBoxLayout, QInputDialog
 from PyQt5.QtCore import pyqtSignal
 import numpy as np
 
@@ -43,20 +43,20 @@ class PlotWidget(QWidget):
     def setMode(self,mode):
         self.mode = mode
 
-    def test_draw(self):
-        self.ax.clear()
-        x = self.db_manager.get_col_plus_delta(self.col_x)
-        y = self.db_manager.get_col_plus_delta(self.col_y)
-        self.ax.plot(x,y)
-        self.fig.tight_layout() 
-        self.ax.autoscale_view()
-        
-        self.canvas.draw_idle()
-    
+    def get_units(self,col):
+        col_list = self.main_window.db.col_list
+        unit_list = self.main_window.db.units_list
+        for n, i in enumerate(col_list):
+            if col == i:
+                return unit_list[n]
+        return ""
+
     def draw_main_plot(self):
         self.ax.clear()
-        self.ax.set_xlabel(self.col_x)
-        self.ax.set_ylabel(self.col_y)
+        x_label = f"{self.col_x} ({self.get_units(self.col_x)})"
+        y_label = f"{self.col_y} ({self.get_units(self.col_y)})"
+        self.ax.set_xlabel(x_label)
+        self.ax.set_ylabel(y_label)
 
         x = self.db_manager.get_col_plus_delta(self.col_x)
         y = self.db_manager.get_col_plus_delta(self.col_y)
@@ -116,10 +116,11 @@ class PlotWidget(QWidget):
 class ColPlot(QWidget):
     col_selected = pyqtSignal(object)
 
-    def __init__(self,axis,col_list):
+    def __init__(self,axis,col_list,col_init):
         super().__init__()
         self.axis = axis
         self.col_list = col_list
+        self.col = col_list[col_init]
 
     def select_col(self):
         self.col, _ = QInputDialog.getItem(
@@ -132,3 +133,5 @@ class ColPlot(QWidget):
         )
         self.col_selected.emit(self)
 
+    def get_col(self):
+        self.col_selected.emit(self)

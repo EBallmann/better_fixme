@@ -24,6 +24,7 @@ class DbManager(QObject):
         return f"{self.name}"
 
     def get_col_plus_delta(self,col):
+        if col == "": return
         for n,item in enumerate(self.col_list):
             if col == item:
                 break
@@ -31,7 +32,9 @@ class DbManager(QObject):
         return self.col_plus_delta
     
     def get_col(self,col):
+        if col == "": return
         return  self.df[[col]].to_numpy().flatten() 
+        
     
     def add_displacement(self,val,axis):
         if axis.upper() == "X":
@@ -41,6 +44,7 @@ class DbManager(QObject):
         for n,item in enumerate(self.col_list):
             if col == item:
                 self.delta_df[n]+=val
+        if col == "": return
         self.draw.emit()
 
     def get_displacement(self,col):

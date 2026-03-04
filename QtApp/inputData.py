@@ -1,11 +1,8 @@
-import sys, os
+import os, pathlib
 import pandas as pd
-import numpy as np
 from glob import glob
 from PyQt5.QtWidgets import QFileDialog, QMessageBox, QWidget
 from PyQt5.QtCore import pyqtSignal
-
-from DataManager.dbManager import DbManager
 
 
 # THE INPUT SHOULD HAVE THIS STRUCTURE, IF NOT CHANGE load_raw_file()
@@ -21,26 +18,15 @@ from DataManager.dbManager import DbManager
 
 
 #Code for the input of the .raw file
-def get_input_path():
-    if len(sys.argv) > 1:
-        path = sys.argv[1]
-
-        if os.path.isfile(path) and path.lower().endswith(".raw"):
-            return path
-
-        if os.path.isdir(path):
-            return path
-
-        print(f"Error: '{path}' is not a valid folder or .raw file")
-        sys.exit(1)
-
-    return None
-
 class InputWidget(QWidget):
     set_data = pyqtSignal(str,pd.core.frame.DataFrame,list,list)
-    def __init__(self,parent=None):
+    def __init__(self,inputPath,parent=None):
         super().__init__(parent)
         self.main_window = parent
+        self.input_path = inputPath
+        self.raw_file = ""
+        self.load_raw_file(self.input_path)
+        
 
     def open_file(self):
         filepath, _ = QFileDialog.getOpenFileName(
@@ -50,20 +36,20 @@ class InputWidget(QWidget):
             "RAW files (*.raw);;All files (*)"
         )
         if not filepath:
-            return
+            return QMessageBox.critical(self,"No data", "No .raw file found in folder.")
+        return filepath
         
-        self.load_raw_file(filepath)
-        self.set_data.emit(*self.get_df_data())
         
-    def load_raw_file(self,filepath):
-        if os.path.isdir(filepath):
+    def load_raw_file(self,filepath=""):
+        if self.input_path != "" and os.path.isdir(filepath) and self.raw_file == "":
             raws = glob(os.path.join(filepath, "*raw"))
             if not raws:
-                QMessageBox.critical(self,"No data", "No .raw file found in folder.")
-                return
-            self.raw_file = raws[0]
+                self.open_file()
+            raw_file = raws[0]
         else:
-            self.raw_file = filepath
+            raw_file = self.open_file()
+        if type(raw_file) != str: return
+        self.raw_file = pathlib.Path(raw_file)
 
         with open(self.raw_file, "r") as f:
             for line in f:
@@ -87,6 +73,9 @@ class InputWidget(QWidget):
             skiprows=8,
             names=self.columns
         )
+
+        print("test")
+        self.set_data.emit(*self.get_df_data())
 
     def get_df_data(self):
         return self.name, self.df, self.columns, self.units
