@@ -1,5 +1,6 @@
-from PyQt5.QtWidgets import QApplication, QMainWindow, QWidget, QPushButton, QVBoxLayout, QHBoxLayout, QGroupBox
-from QtApp import ColSelect, ArrowBtn, BeforeAfter, DbManager, InputWidget, PlotWidget, ColPlot
+from PyQt5.QtWidgets import QMainWindow, QWidget, QPushButton, QVBoxLayout, QHBoxLayout, QListWidget, QSizePolicy
+from QtApp import ColSelect, ArrowBtn, BeforeAfter, DbObject, InputWidget, PlotWidget, ColPlot, SaveManeger, CollapsibleBox
+from pathlib import Path
 
 #Code for main window. It works for the UI placement, button conections and as a bridge for other functions
 class MainWindow(QMainWindow):
@@ -7,14 +8,23 @@ class MainWindow(QMainWindow):
         super().__init__()
 
         self.db = object
+
         # ---- Layout ----
         central = QWidget()
         self.setCentralWidget(central)
         main_layout = QHBoxLayout(central)
+        main_layout.setSpacing(0)   
+        main_layout.setContentsMargins(0, 0, 0, 0)
 
         controls = QVBoxLayout()
+        controls.setSpacing(2)  
+        controls.setContentsMargins(2, 2, 2, 2)
+        controls_widget = QWidget()
+        controls_widget.setLayout(controls)
+        controls_widget.setMinimumWidth(500) 
+
+        main_layout.addWidget(controls_widget, 1)
         self.plot_widget = PlotWidget(parent=self)
-        main_layout.addLayout(controls, 1)
         main_layout.addWidget(self.plot_widget, 5)
 
         # ---- Buttons ----
@@ -24,76 +34,104 @@ class MainWindow(QMainWindow):
         self.y_axis = ColSelect("Y axis")
         self.arrows = ArrowBtn(parent=self)
         self.test = QPushButton("Test")
-        self.btn_b_a = BeforeAfter()
-        self.btn_reset_b_a = QPushButton("Reset cut")
+        self.b_a_btn = BeforeAfter()
+        self.reset_b_a_btn = QPushButton("Reset cut")
+        self.save_btn = QPushButton("Save")
+        self.load_btn = QPushButton("Load")
+        self.renamed_list = QListWidget()
+        
+        self.renamed_list.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Minimum)
+        self.update_list_height()
 
         # ---- Buttons groups ----
 
-        grupInput = QGroupBox("Input")
-        _grupInput = QVBoxLayout()
-        _grupInput.addWidget(self.input_btn)
-        _grupInput.addWidget(self.x_axis)
-        _grupInput.addWidget(self.y_axis)
-        grupInput.setLayout(_grupInput)
+        grupInput = CollapsibleBox("Input")
+        grupInput.addWidget(self.input_btn)
+        grupInput.addWidget(self.x_axis)
+        grupInput.addWidget(self.y_axis)
 
-        grupArrows = QGroupBox("Ajustment")
-        _grupArrows = QVBoxLayout()
-        _grupArrows.addWidget(self.arrows)
-        _grupArrows.addWidget(self.reset_btn)
-        grupArrows.setLayout(_grupArrows)
+        grupArrows = CollapsibleBox("Ajustment")
+        grupArrows.addWidget(self.arrows)
+        grupArrows.addWidget(self.reset_btn)
 
-        grupCut = QGroupBox("Cut points")
-        _grupCut = QVBoxLayout()
-        _grupCut.addWidget(self.btn_b_a)
-        _grupCut.addWidget(self.btn_reset_b_a)
-        grupCut.setLayout(_grupCut)
+        grupCut = CollapsibleBox("Cut points")
+        grupCut.addWidget(self.b_a_btn)
+        grupCut.addWidget(self.reset_b_a_btn)
+
+        grupRenamed = CollapsibleBox("Renamed Columns", checked=True)
+        grupRenamed.addWidget(self.renamed_list)
+
+        grupSaveLoad = CollapsibleBox("Save/Load changes")
+        _grupSaveLoad = QHBoxLayout() 
+        _grupSaveLoad.addWidget(self.save_btn) 
+        _grupSaveLoad.addWidget(self.load_btn) 
+        grupSaveLoad.addLayout(_grupSaveLoad)
 
         # ---- test btn ----
-        self.test.clicked.connect(self.get_db_instances_list)
+        self.test.clicked.connect(self.temp_func)
 
         # ---- Connections ----
         self.input = InputWidget(inputPath,parent=self)
         self.input_btn.clicked.connect(self.input.load_raw_file)
         self.input.set_data.connect(self.create_db)
-        if inputPath != "": self.create_db(*self.input.get_df_data())
-        self.btn_b_a.before_after.connect(self.plot_widget.setMode)
+        self.saveManager = SaveManeger(parent=self)
+        self.save_btn.clicked.connect(lambda: self.saveManager.save(self.db))
+        self.load_btn.clicked.connect(lambda: self.saveManager.load(self.db))
+        if inputPath != "" and Path(inputPath).exists(): 
+            self.create_db(*self.input.get_df_data())
+        self.b_a_btn.before_after.connect(self.plot_widget.setMode)
         
         # ---- controls Widget order ----
         
         controls.addWidget(grupInput)
         controls.addWidget(grupArrows)
         controls.addWidget(grupCut)
+        controls.addWidget(grupRenamed)
+        controls.addWidget(grupSaveLoad)
         controls.addWidget(self.test)
         controls.addStretch()
 
-        # ---- Style Sheet----
+        # ---- StyleSheet ----
 
-        self.setStyleSheet("""
-            QGroupBox {
-                border: 1px solid #aaa;
-                border-radius: 6px;
-                margin-top: 10px;
-                padding: 10px;
+        self.renamed_list.setStyleSheet("""
+            QListWidget {
+                background: #f5f5f5;
+                border: none;
+                padding: 4px;
             }
+            QListWidget::item {
+                padding: 4px;
+            }
+        """)
 
-            QGroupBox::title {
-                subcontrol-origin: margin;
-                subcontrol-position: top left;
-                padding: 0 5px;
-                left: 10px;
-            }
-            """)
-        
     def temp_func(self):
-        print("test")
+        self.db.update_col_name()
 
     def get_db_instances_list(self):
-        managers = self.findChildren(DbManager)
-        print("DbManager instances:", managers)
+        managers = self.findChildren(DbObject)
+        print("DbObject instances:", managers)
         print("Count:", len(managers))
 
+    def update_list_height(self):
+        count = self.renamed_list.count()
+
+        if count == 0:
+            self.renamed_list.setFixedHeight(0)
+            return
+
+        item_height = self.renamed_list.sizeHintForRow(0)
+        total_height = item_height * count + 2 * self.renamed_list.frameWidth()
+
+        self.renamed_list.setFixedHeight(total_height)
+
+    def refresh_renamed_list(self):
+        self.renamed_list.clear()
+        for old, new in self.db.updated_col_names.items():
+            self.renamed_list.addItem(f"{old} → {new}")
+        self.update_list_height()
+
     def create_db(self,*args):
-        self.db = DbManager(*args,parent=self)
+        self.db = DbObject(*args,parent=self)
         self.connect_to_db()
 
     def update_db(self):
@@ -112,9 +150,13 @@ class MainWindow(QMainWindow):
         self.y_axis.btn.clicked.connect(self.y_col.select_col)
         self.x_col.col_selected.connect(lambda: self.plot_widget.set_axis(self.x_col.axis,self.x_col.col))
         self.y_col.col_selected.connect(lambda: self.plot_widget.set_axis(self.y_col.axis,self.y_col.col))
+        self.reset_btn.clicked.connect(self.db.reset_displacement)
+        self.x_axis.apply.clicked.connect(lambda: self.db.add_scale(self.x_axis.scale.value(), "X",self.x_axis.getOperation()))
+        self.y_axis.apply.clicked.connect(lambda: self.db.add_scale(self.y_axis.scale.value(), "Y",self.y_axis.getOperation()))
         self.db.draw.connect(self.plot_widget.draw_main_plot)
+        self.db.new_col_name.connect(self.refresh_renamed_list)
         self.arrows.add_delta.connect(self.db.add_displacement)
         self.plot_widget.before.connect(self.db.set_before)
         self.plot_widget.after.connect(self.db.set_after)
-        self.btn_reset_b_a.clicked.connect(self.db.reset_before_after)
+        self.reset_b_a_btn.clicked.connect(self.db.reset_before_after)
         self.config_connect()

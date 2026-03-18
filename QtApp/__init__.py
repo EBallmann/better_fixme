@@ -1,12 +1,10 @@
 
-from QtApp.buttonsQt import ColSelect, ArrowBtn, BeforeAfter
-from QtApp.inputData import InputWidget
+from QtApp.buttonsQt import ColSelect, ArrowBtn, BeforeAfter, CollapsibleBox, RenameColumnDialog
 from QtApp.plotQt import PlotWidget, ColPlot
-from DataManager import DbManager
+from DataManager import DbObject, InputWidget, SaveManeger
 
 __all__ = [
-           ColSelect, ArrowBtn, BeforeAfter, 
-           InputWidget, 
+           ColSelect, ArrowBtn, BeforeAfter, CollapsibleBox, RenameColumnDialog,
            PlotWidget, ColPlot,
-           DbManager
+           DbObject, InputWidget, SaveManeger
            ]

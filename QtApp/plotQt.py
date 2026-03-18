@@ -58,8 +58,8 @@ class PlotWidget(QWidget):
         self.ax.set_xlabel(x_label)
         self.ax.set_ylabel(y_label)
 
-        x = self.db_manager.get_col_plus_delta(self.col_x)
-        y = self.db_manager.get_col_plus_delta(self.col_y)
+        x = self.db_manager.get_col_transformed(self.col_x)
+        y = self.db_manager.get_col_transformed(self.col_y)
         self.fig.tight_layout()
 
         pointBefore = self.db_manager.pointBefore
@@ -93,8 +93,8 @@ class PlotWidget(QWidget):
         if self.col_x == "" or self.col_y == "":
             return
         
-        x = self.db_manager.get_col_plus_delta(self.col_x)
-        y = self.db_manager.get_col_plus_delta(self.col_y)
+        x = self.db_manager.get_col_transformed(self.col_x)
+        y = self.db_manager.get_col_transformed(self.col_y)
 
         points = np.column_stack([x, y])
         points_px = self.ax.transData.transform(points)

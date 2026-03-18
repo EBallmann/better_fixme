@@ -23,10 +23,14 @@ class InputWidget(QWidget):
     def __init__(self,inputPath,parent=None):
         super().__init__(parent)
         self.main_window = parent
-        self.input_path = inputPath
         self.raw_file = ""
-        self.load_raw_file(self.input_path)
-        
+        if pathlib.Path(inputPath).exists():
+            self.input_path = inputPath
+        else:
+            self.input_path = ""
+            QMessageBox.critical(self,"No folder", f"The input folder couldn't be found")
+        if self.input_path != "":
+                self.load_raw_file()
 
     def open_file(self):
         filepath, _ = QFileDialog.getOpenFileName(
@@ -36,13 +40,13 @@ class InputWidget(QWidget):
             "RAW files (*.raw);;All files (*)"
         )
         if not filepath:
-            return QMessageBox.critical(self,"No data", "No .raw file found in folder.")
+            return QMessageBox.critical(self,"No data", "No .raw file found in the folder.")
         return filepath
         
         
-    def load_raw_file(self,filepath=""):
-        if self.input_path != "" and os.path.isdir(filepath) and self.raw_file == "":
-            raws = glob(os.path.join(filepath, "*raw"))
+    def load_raw_file(self):
+        if self.input_path != "" and self.raw_file == "":
+            raws = glob(os.path.join(self.input_path, "*raw"))
             if not raws:
                 self.open_file()
             raw_file = raws[0]
@@ -63,19 +67,25 @@ class InputWidget(QWidget):
                     break
         
         self.name = name_line.lstrip("#").strip().split(" ")[1]
+        if self.name != self.raw_file.stem:
+            QMessageBox.warning(self,"Mismatch name", f"The name of the .raw file and the name of the test inside the file  are different.\n'{self.raw_file.stem}'\n'{self.name}'")
         self.columns = header_line.lstrip("#").strip().split("  ")
         self.units = unit_line.lstrip("#").strip().split(" ")
 
+        multi_cols = pd.MultiIndex.from_tuples(list(zip(self.columns, self.units)))
+        
         self.df = pd.read_csv(
             self.raw_file,
             delimiter=" ",
             comment="#",
-            skiprows=8,
-            names=self.columns
+            skiprows=8
         )
 
-        print("test")
+        self.df.columns = multi_cols
         self.set_data.emit(*self.get_df_data())
 
     def get_df_data(self):
         return self.name, self.df, self.columns, self.units
+    
+    def get_input_path(self):
+        return self.raw_file

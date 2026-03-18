@@ -1,3 +1,4 @@
-from DataManager.dbManager import DbManager
+from DataManager.dbManager import DbObject, SaveManeger
+from DataManager.inputData import InputWidget
 
-__all__ = [DbManager]
+__all__ = [DbObject, SaveManeger, InputWidget]

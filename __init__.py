@@ -20,6 +20,7 @@ def get_input_path():
 
 if __name__ == "__main__":
     app = QApplication(sys.argv)
+    app.setApplicationName("Data editor")
     input_path = get_input_path()
     input_path = "X70P_mST_TDP_BM_P25_AIR_E5_MI0017/"
     window = MainWindow(input_path)

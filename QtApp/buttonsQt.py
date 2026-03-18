@@ -1,13 +1,12 @@
 from PyQt5.QtWidgets import (
     QWidget, QPushButton, QLabel, QVBoxLayout, QHBoxLayout, QDoubleSpinBox, QRadioButton,
-    QMenu, QWidgetAction, QRadioButton, QButtonGroup
+    QMenu, QWidgetAction, QRadioButton, QButtonGroup, QDialog, QComboBox, QLineEdit
 )
 from PyQt5.QtCore import pyqtSignal
 
 
 #Code for helper functions to organize the buttons
 class ColSelect(QWidget):
-    applyScaleChange = pyqtSignal(object, float, str)  # value + operation
 
     def __init__(self,bName=""):
         super().__init__()
@@ -46,7 +45,6 @@ class ColSelect(QWidget):
         self.multiply.setChecked(True)
 
         self.apply = QPushButton("Apply")
-        self.apply.clicked.connect(self.setScale)
 
         scale_layout.addWidget(self.multiply)
         scale_layout.addWidget(self.divide)
@@ -59,10 +57,10 @@ class ColSelect(QWidget):
 
         self.menu_btn.setMenu(self.menu)
 
-    def setScale(self):
-        value = self.scale.value()
-        operation = "multiply" if self.multiply.isChecked() else "divide"
-        self.applyScaleChange.emit(self, value, operation)
+    def getOperation(self):
+        operation = "Multiply" if self.multiply.isChecked() else "Divide"
+        return operation
+        
 
 class ArrowBtn(QWidget):
     add_delta = pyqtSignal(float,str)
@@ -110,7 +108,7 @@ class ArrowBtn(QWidget):
         bot_layout.addWidget(down)
         bot_layout.addWidget(right)
 
-        up.setFixedWidth(140)
+        #up.setFixedWidth(140)
 
         main_layout.addLayout(top_layout)
         main_layout.addLayout(bot_layout)
@@ -121,7 +119,7 @@ class ArrowBtn(QWidget):
         right.clicked.connect(lambda:self.arrowMovement("right"))
 
     def set_step(self,axis,col):
-        data = self.db_manager.get_col_plus_delta(col) 
+        data = self.db_manager.get_col_transformed(col) 
         delta = round(0.05*(max(data)-min(data))*100)/100
         if axis.upper() == "X":
             self.step_x.setValue(delta)
@@ -174,3 +172,75 @@ class BeforeAfter(QWidget):
         self.btn_before.setChecked(False)
         self.before_after.emit("Cut after")
         self.btn_after.setChecked(True)
+
+class CollapsibleBox(QWidget):
+    def __init__(self, title="",checked=True, parent=None):
+        super().__init__(parent)
+
+        if checked:
+            self.toggle_button = QPushButton("▼ "+title)
+            self.toggle_button.setCheckable(True)
+            self.toggle_button.setChecked(True)
+        else:
+            self.toggle_button = QPushButton("► "+title)
+            self.toggle_button.setCheckable(True)
+            self.toggle_button.setChecked(False)
+
+        self.toggle_button.clicked.connect(self.toggle)
+
+        self.content_area = QWidget()
+        self.content_layout = QVBoxLayout(self.content_area)
+        self.content_layout.setContentsMargins(10, 1, 10, 1)
+
+        main_layout = QVBoxLayout(self)
+        main_layout.addWidget(self.toggle_button)
+        main_layout.addWidget(self.content_area)
+
+        self.toggle_button.setStyleSheet("""
+            QPushButton {
+                background-color: #eee;
+                border: 1px solid #aaa;
+                margin: 0px;
+                border-radius: 5px;
+                padding: 5px 8px;
+                text-align: left;
+            }
+            QPushButton:checked {
+                background-color: #ddd;
+            }
+        """)
+
+    def toggle(self):
+        visible = self.toggle_button.isChecked()
+        self.content_area.setVisible(visible)
+        self.toggle_button.setText(("▼ " if visible else "► ") + self.toggle_button.text().lstrip("▼► "))
+
+    def addWidget(self, widget):
+        self.content_layout.addWidget(widget)
+
+    def addLayout(self, layout):
+        self.content_layout.addLayout(layout)
+
+class RenameColumnDialog(QDialog):
+    def __init__(self, col_list, parent=None):
+        super().__init__(parent)
+
+        self.setWindowTitle("Rename Column")
+
+        layout = QVBoxLayout(self)
+
+        layout.addWidget(QLabel("Select column:"))
+        self.combo = QComboBox()
+        self.combo.addItems(col_list)
+        layout.addWidget(self.combo)
+
+        layout.addWidget(QLabel("New name:"))
+        self.textbox = QLineEdit()
+        layout.addWidget(self.textbox)
+
+        self.ok_btn = QPushButton("Rename")
+        self.ok_btn.clicked.connect(self.accept)
+        layout.addWidget(self.ok_btn)
+
+    def get_values(self):
+        return self.combo.currentText(), self.textbox.text()
