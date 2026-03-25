@@ -220,27 +220,3 @@ class CollapsibleBox(QWidget):
 
     def addLayout(self, layout):
         self.content_layout.addLayout(layout)
-
-class RenameColumnDialog(QDialog):
-    def __init__(self, col_list, parent=None):
-        super().__init__(parent)
-
-        self.setWindowTitle("Rename Column")
-
-        layout = QVBoxLayout(self)
-
-        layout.addWidget(QLabel("Select column:"))
-        self.combo = QComboBox()
-        self.combo.addItems(col_list)
-        layout.addWidget(self.combo)
-
-        layout.addWidget(QLabel("New name:"))
-        self.textbox = QLineEdit()
-        layout.addWidget(self.textbox)
-
-        self.ok_btn = QPushButton("Rename")
-        self.ok_btn.clicked.connect(self.accept)
-        layout.addWidget(self.ok_btn)
-
-    def get_values(self):
-        return self.combo.currentText(), self.textbox.text()

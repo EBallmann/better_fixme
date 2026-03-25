@@ -1,30 +1,26 @@
-import os, ast
+import os, ast, yaml
 import numpy as np
 import pandas as pd
 
-
-def parse_value(key, value):
-    if key in ["Columns names", "Columns units"]:
-        return ast.literal_eval(value)
-
-    elif key in ["Columns displacement", "Columns scale"]:
-        return np.fromstring(value.strip("[]"), sep=",").tolist()
-
-    return value
-
     
 def import_info(path):
-    config = {}
-    with open(os.path.join(path,"fixme_info.txt"),"r") as f:
-        for line in f.readlines():
-            li = line.strip().split("=")
-            col = li[0]
-            value = "=".join(li[1:])
-            config[col] = parse_value(col, value)
-    delta_list = config['Columns displacement']
-    scale_list = config['Columns scale']
-    point_start= int(config['First point of data'])
-    point_end = int(config['Last point of data'])
+    if not path.exists():
+        yaml_file = os.path.join(path,"fixme_info.yaml")
+    else:
+        return print("No fixme_info.yaml file found")
+    with open(yaml_file, "r", encoding="utf-8") as f:
+        data = yaml.safe_load(f)
+
+    # --- Extract YAML data ---
+    data_range = data.get("data_range", {})
+    columns = data.get("columns", [])
+
+    delta_list = [col["displacement"] for col in columns]
+    scale_list = [col["scale"] for col in columns]
+
+    point_start = int(data_range.get("first_point", 0))
+    point_end = int(data_range.get("last_point", 0))
+
 
     return delta_list, scale_list, point_start, point_end
 

@@ -1,16 +1,14 @@
 import pandas as pd
 import numpy as np
-import ast
+import ast, yaml
 import matplotlib.pyplot as plt
 from PyQt5.QtCore import pyqtSignal, QObject
 from PyQt5.QtWidgets import QMessageBox
-from QtApp import RenameColumnDialog
 from pathlib import Path
 
 
 class DbObject(QObject):
     draw = pyqtSignal()
-    new_col_name = pyqtSignal()
     def __init__(self, name, df, col, units,parent=None):
         super().__init__(parent)
         self.name = name
@@ -23,6 +21,8 @@ class DbObject(QObject):
         self.pointBefore = 0
         self.pointAfter = len(self.df) - 1
         self.updated_col_names = {}
+        for i in self.col_list:
+            self.updated_col_names[i] = ""
 
     def __str__(self):
         pass
@@ -79,17 +79,6 @@ class DbObject(QObject):
                 self.delta_df[n] = 0
         self.draw.emit()
 
-    def update_col_name(self):
-        dialog = RenameColumnDialog(self.col_list)
-
-        if dialog.exec_():
-            old_name, new_name = dialog.get_values()
-            if new_name.strip() == "":
-                return
-
-            self.updated_col_names[old_name] = new_name
-        self.new_col_name.emit()
-
     def get_displacement(self,col):
         for n,item in enumerate(self.col_list):
             if col == item:
@@ -111,52 +100,77 @@ class DbObject(QObject):
             plt.plot(item/max(item))
 
 
-class SaveManeger():
+class SaveManeger:
     def __init__(self,parent=None):
         self.parent = parent
-        self.path = Path(self.parent.input.get_input_path()).parent.joinpath("fixme_info.txt")
-
-    @staticmethod
-    def parse_value(key, value):
-        if key in ["Columns names", "Columns units"]:
-            return ast.literal_eval(value)
-
-        elif key in ["Columns displacement", "Columns scale"]:
-            return np.fromstring(value.strip("[]"), sep=",").tolist()
-
-        return value
-
-    def load(self, db):
-        data = {}
-        if self.path.exists():
-            with open(self.path, "r") as f:
-                for line in f.readlines():
-                    li = line.strip().split("=")
-                    col = li[0]
-                    value = "=".join(li[1:])
-                    data[col] = self.parse_value(col, value)
-            #temporary test, can be done better latter for more changes. Now is just for the scale and cut points
-            if (db.col_list == data['Columns names']) and (db.units_list == data['Columns units']):
-                db.delta_df = data['Columns displacement']
-                db.scale_df = data['Columns scale']
-                db.pointBefore = int(data['First point of data'])
-                db.pointAfter = int(data['Last point of data'])
-                db.draw.emit()
-            else:
-                QMessageBox().information(self.parent,"Columns don't match", "The columns name or units in the fixme_info.txt are not the same as in the .raw file")
-        else:
-            return QMessageBox().information(self.parent,"No file to load", "No fixme_info.txt file found in the folder.")
-        
+        self.path = Path(self.parent.input.get_input_path()).parent.joinpath("fixme_info.yaml")
     def save(self, db):
         if self.path.exists():
-            popup = QMessageBox().question(self.parent, "Overwrite save", "There is already save file. Do you wish to overwrite it?",QMessageBox.Save | QMessageBox.StandardButton.Cancel)
+            popup = QMessageBox().question(
+                self.parent,
+                "Overwrite save",
+                "There is already a save file. Do you wish to overwrite it?",
+                QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Cancel
+            )
             if popup != QMessageBox.StandardButton.Save:
                 return
-            
-        with open(self.path, "w") as f:
-            f.write(f"First point of data={db.pointBefore}\n")
-            f.write(f"Last point of data={db.pointAfter}\n")
-            f.write(f"Columns names={db.col_list }\n")
-            f.write(f"Columns units={db.units_list }\n")
-            f.write(f"Columns displacement={db.delta_df.tolist()}\n")
-            f.write(f"Columns scale={db.scale_df.tolist()}\n")
+
+        data = {
+            "data_range": {
+                "first_point": db.pointBefore,
+                "last_point": db.pointAfter,
+            },
+            "columns": [
+                {
+                    "name": name,
+                    "unit": unit,
+                    "displacement": disp,
+                    "scale": scale
+                }
+                for name, unit, disp, scale in zip(
+                    db.col_list,
+                    db.units_list,
+                    db.delta_df.tolist(),
+                    db.scale_df.tolist()
+                )
+            ]
+        }
+
+        with open(self.path, "w", encoding="utf-8") as f:
+            yaml.safe_dump(data, f, sort_keys=False, allow_unicode=True)
+
+    def load(self, db):
+        if not self.path.exists():
+            return QMessageBox().information(
+                self.parent,
+                "No file to load",
+                "No config file found in the folder."
+            )
+
+        with open(self.path, "r", encoding="utf-8") as f:
+            data = yaml.safe_load(f)
+
+        # --- Extract YAML data ---
+        data_range = data.get("data_range", {})
+        columns = data.get("columns", [])
+
+        loaded_names = [col["name"] for col in columns]
+        loaded_units = [col["unit"] for col in columns]
+
+        # --- Check compatibility ---
+        if (db.col_list == loaded_names) and (db.units_list == loaded_units):
+
+            db.delta_df = np.array([col["displacement"] for col in columns])
+            db.scale_df = np.array([col["scale"] for col in columns])
+
+            db.pointBefore = int(data_range.get("first_point", 0))
+            db.pointAfter = int(data_range.get("last_point", 0))
+
+            db.draw.emit()
+
+        else:
+            QMessageBox().information(
+                self.parent,
+                "Columns don't match",
+                "The columns name or units in the YAML file are not the same as in the .raw file"
+            )

@@ -1,0 +1,60 @@
+data_range:
+  first_point: 0
+  last_point: 116655
+columns:
+- name: Temps
+  unit: sec
+  displacement: 0.0
+  scale: 1.0
+- name: Axial Displacement
+  unit: mm
+  displacement: 0.0
+  scale: 1.0
+- name: Axial Gages
+  unit: mm
+  displacement: 0.0
+  scale: 1.0
+- name: Axial Extenso L
+  unit: mm
+  displacement: 0.0
+  scale: 1.0
+- name: Axial Extenso radial
+  unit: mm
+  displacement: 0.0
+  scale: 1.0
+- name: Axial Extenso E1
+  unit: mm
+  displacement: 0.0
+  scale: 1.0
+- name: Axial Siaxes
+  unit: N
+  displacement: 0.0
+  scale: 1.0
+- name: Axial Force
+  unit: N
+  displacement: 0.0
+  scale: 1.0
+- name: Temperature
+  unit: °C
+  displacement: 0.0
+  scale: 1.0
+- name: Pression
+  unit: N/mm²
+  displacement: 0.0
+  scale: 1.0
+- name: Axial Contrainte
+  unit: N/mm²
+  displacement: 0.0
+  scale: 1.0
+- name: dPhi_phi0
+  unit: decompte
+  displacement: 0.0
+  scale: 1.0
+- name: dl_l0
+  unit: decompte
+  displacement: 0.0
+  scale: 1.0
+- name: dE1_l0
+  unit: decompte
+  displacement: 0.0
+  scale: 1.0

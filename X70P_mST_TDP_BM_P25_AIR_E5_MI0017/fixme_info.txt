@@ -1,8 +1,0 @@
-First point of data=0
-Last point of data=116655
-Columns names=['Temps', 'Axial Displacement', 'Axial Gages', 'Axial Extenso L', 'Axial Extenso radial', 'Axial Extenso E1', 'Axial Siaxes', 'Axial Force', 'Temperature', 'Pression', 'Axial Contrainte', 'dPhi_phi0', 'dl_l0', 'dE1_l0']
-Columns units=['sec', 'mm', 'mm', 'mm', 'mm', 'mm', 'N', 'N', '°C', 'N/mm²', 'N/mm²', 'decompte', 'decompte', 'decompte']
-Columns displacement=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
-Columns scale=[1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
-New units=['s', 'mm', 'mm', 'mm', 'mm', 'mm', 'N', 'N', '°C', 'bar', 'N/mm²', '-', '-', '-']
-New Columns={'Temps':'Time','Axial Gages':'Displacement','Axial Extenso L':'Extenso','Axial Siaxes':'Load','dPhi_phi0':'dphi_phi0'}
