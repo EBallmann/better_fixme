@@ -40,7 +40,6 @@ class MainWindow(QMainWindow):
 
         main_layout.addWidget(scroll, 1)
         main_layout.addWidget(self.plot_widget, 5)
-        
 
         # ---- Buttons ----
         self.input_btn =QPushButton("Open .raw file")
@@ -56,8 +55,6 @@ class MainWindow(QMainWindow):
 
         self.renaming_table = CreateTable(["Raw col", "Add to .dat", "New col name"],self)
         self.units_table = CreateTable(["Raw col","Raw units", "New units", "Factor"],self)
-        
-        
 
         # ---- Buttons groups ----
 
@@ -159,7 +156,7 @@ class MainWindow(QMainWindow):
 
     def handle_renamed_table_edit(self, item):
         if item.column() != 1:
-            return  # only allow edits in "New"
+            return 
 
         row = item.row()
         old = self.renaming_table.item(row, 0).text()

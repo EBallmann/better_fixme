@@ -25,7 +25,7 @@ def load_yaml_file(path):
 
 def load_raw_file(path):
     if os.path.split(path)[1] == ['']:
-        path == path[:-1]
+        path = path[:-1]
     raw_file = os.path.join(path,os.path.split(path)[1]+".raw")
     with open(raw_file, "r") as f:
         for line in f:

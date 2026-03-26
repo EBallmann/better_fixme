@@ -77,7 +77,7 @@ class DbObject(QObject):
                 elif operation == "Divide":
                     self.scale_df[n] = 1/val
                 else:
-                    raise "Error in the handling of the scale operation"
+                    raise ValueError("Error in the handling of the scale operation")
         if col == "": return
         self.draw.emit()
     

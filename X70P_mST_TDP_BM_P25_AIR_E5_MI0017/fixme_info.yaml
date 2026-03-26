@@ -1,6 +1,6 @@
 data_range:
-  first_point: 0
-  last_point: 90862
+  first_point: 189
+  last_point: 116655
 
 columns:
 - name: Temps
@@ -35,7 +35,7 @@ columns:
 
 - name: Axial Siaxes
   unit: N
-  displacement: 0.0
+  displacement: 120.0
   scale: 1.0
 
 - name: Axial Force
