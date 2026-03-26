@@ -22,6 +22,7 @@ class MainWindow(QMainWindow):
         self._data_model = None
         self._config_saver = None
         self._units = Units()
+        self._data_connections = []  # track signal connections for cleanup on re-load
 
         # ---- Layout ----
         central = QWidget()
@@ -143,8 +144,28 @@ class MainWindow(QMainWindow):
 
         self._connect_to_data_model()
 
+    def _disconnect_data_model_signals(self):
+        """Disconnect all signal connections made in _connect_to_data_model."""
+        for signal, slot in self._data_connections:
+            try:
+                signal.disconnect(slot)
+            except TypeError:
+                pass
+        self._data_connections.clear()
+
+    def _track(self, signal, slot):
+        """Connect a signal to a slot and track it for later disconnection."""
+        signal.connect(slot)
+        self._data_connections.append((signal, slot))
+
     def _connect_to_data_model(self):
-        """Wire the data model to all widgets."""
+        """Wire the data model to all widgets.
+
+        Disconnects any previous connections first so that opening a new file
+        does not cause duplicate signal handler invocations.
+        """
+        self._disconnect_data_model_signals()
+
         dm = self._data_model
 
         # Give the plot widget direct read access to the data model
@@ -162,39 +183,34 @@ class MainWindow(QMainWindow):
         self.plot_widget.set_axis(self._y_col.axis, self._y_col.col)
 
         # Axis selection buttons → column picker → plot
-        self.x_axis.btn.clicked.connect(self._x_col.select_col)
-        self.y_axis.btn.clicked.connect(self._y_col.select_col)
-        self._x_col.col_selected.connect(
-            lambda: self.plot_widget.set_axis(self._x_col.axis, self._x_col.col)
-        )
-        self._y_col.col_selected.connect(
-            lambda: self.plot_widget.set_axis(self._y_col.axis, self._y_col.col)
-        )
+        self._track(self.x_axis.btn.clicked, self._x_col.select_col)
+        self._track(self.y_axis.btn.clicked, self._y_col.select_col)
+        x_axis_handler = lambda: self.plot_widget.set_axis(self._x_col.axis, self._x_col.col)
+        y_axis_handler = lambda: self.plot_widget.set_axis(self._y_col.axis, self._y_col.col)
+        self._track(self._x_col.col_selected, x_axis_handler)
+        self._track(self._y_col.col_selected, y_axis_handler)
 
         # Reset displacement: MainWindow resolves the current columns
-        self.reset_btn.clicked.connect(
-            lambda: dm.reset_displacement(self.plot_widget.col_x, self.plot_widget.col_y)
-        )
+        reset_handler = lambda: dm.reset_displacement(self.plot_widget.col_x, self.plot_widget.col_y)
+        self._track(self.reset_btn.clicked, reset_handler)
 
         # Scale: MainWindow resolves the current column from the axis
-        self.x_axis.apply.clicked.connect(
-            lambda: dm.set_scale(
-                self.x_axis.scale.value(), self.plot_widget.col_x, self.x_axis.getOperation()
-            )
+        x_scale_handler = lambda: dm.set_scale(
+            self.x_axis.scale.value(), self.plot_widget.col_x, self.x_axis.getOperation()
         )
-        self.y_axis.apply.clicked.connect(
-            lambda: dm.set_scale(
-                self.y_axis.scale.value(), self.plot_widget.col_y, self.y_axis.getOperation()
-            )
+        y_scale_handler = lambda: dm.set_scale(
+            self.y_axis.scale.value(), self.plot_widget.col_y, self.y_axis.getOperation()
         )
+        self._track(self.x_axis.apply.clicked, x_scale_handler)
+        self._track(self.y_axis.apply.clicked, y_scale_handler)
 
         # Arrow displacement: MainWindow resolves axis → column
-        self.arrows.add_delta.connect(self._on_arrow_delta)
+        self._track(self.arrows.add_delta, self._on_arrow_delta)
 
         # Plot click → set cut points on data model
-        self.plot_widget.before.connect(dm.set_before)
-        self.plot_widget.after.connect(dm.set_after)
-        self.reset_b_a_btn.clicked.connect(dm.reset_cut_points)
+        self._track(self.plot_widget.before, dm.set_before)
+        self._track(self.plot_widget.after, dm.set_after)
+        self._track(self.reset_b_a_btn.clicked, dm.reset_cut_points)
 
         # Populate tables
         self._refresh_units_table()
