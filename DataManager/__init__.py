@@ -1,5 +1,5 @@
-from DataManager.dbManager import DbObject, SaveManeger
-from DataManager.inputData import InputWidget
-from DataManager.unitsConverter import Units
+from DataManager.data_model import DataModel
+from DataManager.file_io import RawFileLoader, ConfigSaver
+from DataManager.units_converter import Units
 
-__all__ = [DbObject, SaveManeger, InputWidget, Units]
+__all__ = [DataModel, RawFileLoader, ConfigSaver, Units]

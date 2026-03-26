@@ -62,12 +62,15 @@ class ColSelect(QWidget):
         
 
 class ArrowBtn(QWidget):
-    add_delta = pyqtSignal(float,str)
-    def __init__(self,parent=None):
+    """Arrow buttons for displacement adjustment.
+
+    Emits add_delta(value, axis) signal. No direct reference to data model.
+    MainWindow is responsible for connecting signals and calling set_step_value().
+    """
+    add_delta = pyqtSignal(float, str)
+
+    def __init__(self, parent=None):
         super().__init__(parent)
-        
-        self.main_window = parent
-        self.db_manager = self.main_window.db
 
         main_layout = QVBoxLayout(self)
         main_layout.setContentsMargins(0, 0, 0, 0)
@@ -79,16 +82,15 @@ class ArrowBtn(QWidget):
 
         dx_layout = QHBoxLayout()
         dy_layout = QHBoxLayout()
-        
+
         self.step_x = QDoubleSpinBox()
         self.step_x.setDecimals(4)
         self.step_x.setRange(0, 1e6)
 
         self.step_y = QDoubleSpinBox()
         self.step_y.setDecimals(4)
-        self.step_y.setRange(0, 1e6)        
+        self.step_y.setRange(0, 1e6)
 
-        # Arrow buttons
         up = QPushButton("↑")
         down = QPushButton("↓")
         left = QPushButton("←")
@@ -98,42 +100,36 @@ class ArrowBtn(QWidget):
         dx_layout.addWidget(self.step_x)
         dy_layout.addWidget(QLabel("ΔY"))
         dy_layout.addWidget(self.step_y)
-    
-        top_layout.addLayout(dx_layout,1)
-        top_layout.addWidget(up,1)
-        top_layout.addLayout(dy_layout,1)
+
+        top_layout.addLayout(dx_layout, 1)
+        top_layout.addWidget(up, 1)
+        top_layout.addLayout(dy_layout, 1)
 
         bot_layout.addWidget(left)
         bot_layout.addWidget(down)
         bot_layout.addWidget(right)
 
-        #up.setFixedWidth(140)
-
         main_layout.addLayout(top_layout)
         main_layout.addLayout(bot_layout)
 
-        up.clicked.connect(lambda:self.arrowMovement("up"))
-        left.clicked.connect(lambda:self.arrowMovement("left"))
-        down.clicked.connect(lambda:self.arrowMovement("down"))
-        right.clicked.connect(lambda:self.arrowMovement("right"))
+        up.clicked.connect(lambda: self.arrow_movement("up"))
+        left.clicked.connect(lambda: self.arrow_movement("left"))
+        down.clicked.connect(lambda: self.arrow_movement("down"))
+        right.clicked.connect(lambda: self.arrow_movement("right"))
 
-    def set_step(self,axis,col):
-        data = self.db_manager.get_col_transformed(col) 
-        delta = round(0.05*(max(data)-min(data))*100)/100
+    def set_step_value(self, axis, value):
+        """Set the step size for an axis. Called by MainWindow when data changes."""
         if axis.upper() == "X":
-            self.step_x.setValue(delta)
+            self.step_x.setValue(value)
         elif axis.upper() == "Y":
-            self.step_y.setValue(delta)
-    
-    def arrowMovement(self,direction):
-        if direction in ["left","down"]:
-            m = -1
-        else:
-            m = 1
-        if direction in ["left","right"]:
-            self.add_delta.emit(m*self.step_x.value(),"X")
-        elif direction in ["up","down"]:
-            self.add_delta.emit(m*self.step_y.value(),"Y")
+            self.step_y.setValue(value)
+
+    def arrow_movement(self, direction):
+        m = -1 if direction in ["left", "down"] else 1
+        if direction in ["left", "right"]:
+            self.add_delta.emit(m * self.step_x.value(), "X")
+        elif direction in ["up", "down"]:
+            self.add_delta.emit(m * self.step_y.value(), "Y")
 
 class BeforeAfter(QWidget):
     before_after = pyqtSignal(str)

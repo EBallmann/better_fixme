@@ -6,19 +6,27 @@ from PyQt5.QtCore import pyqtSignal
 import numpy as np
 
 
-#Code for the plot visualisation
 class PlotWidget(QWidget):
+    """Plot widget that displays data from a DataModel.
+
+    Communicates via Qt signals only — no direct references to MainWindow or DataModel.
+    The parent (MainWindow) is responsible for:
+      - calling set_data_model() when a model is loaded
+      - calling set_axis() when the user selects columns
+      - connecting the before/after/axis_changed signals
+    """
     before = pyqtSignal(int)
     after = pyqtSignal(int)
-    def __init__(self,parent=None):
-        super().__init__()
+    axis_changed = pyqtSignal(str, str)  # (axis, col) — emitted so MainWindow can update step sizes
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
         self.fig = Figure()
         self.ax = self.fig.add_subplot(111)
         self.canvas = FigureCanvas(self.fig)
         self.toolbar = NavigationToolbar(self.canvas, self)
 
-        self.main_window = parent
-        self.db_manager = self.main_window.db
+        self._data_model = None
 
         plot_layout = QVBoxLayout()
         plot_layout.addWidget(self.toolbar)
@@ -26,75 +34,82 @@ class PlotWidget(QWidget):
         self.setLayout(plot_layout)
 
         self.canvas.mpl_connect("button_press_event", self.onclick)
-        
+
         self.col_x = ""
         self.col_y = ""
         self.mode = "Cut after"
 
-    def set_axis(self,axis,col):
+    def set_data_model(self, data_model):
+        """Set the data model this plot reads from."""
+        self._data_model = data_model
+
+    def set_axis(self, axis, col):
         if axis.upper() == "X":
             self.col_x = col
         elif axis.upper() == "Y":
             self.col_y = col
-        self.main_window.arrows.set_step(axis,col)
-        if self.col_x != "" and self.col_y != "":
+        self.axis_changed.emit(axis, col)
+        if self.col_x and self.col_y:
             self.draw_main_plot()
 
-    def setMode(self,mode):
+    def set_mode(self, mode):
         self.mode = mode
 
-    def get_units(self,col):
-        col_list = self.main_window.db.col_list
-        unit_list = self.main_window.db.get_units()
-        for n, i in enumerate(col_list):
-            if col == i:
-                return unit_list[n]
-        return ""
-
     def draw_main_plot(self):
-        self.ax.clear()
-        x_label = f"{self.col_x} ({self.get_units(self.col_x)})"
-        y_label = f"{self.col_y} ({self.get_units(self.col_y)})"
-        self.ax.set_xlabel(x_label)
-        self.ax.set_ylabel(y_label)
+        if self._data_model is None:
+            return
+        if not self.col_x or not self.col_y:
+            return
 
-        x = self.db_manager.get_col_transformed(self.col_x)
-        y = self.db_manager.get_col_transformed(self.col_y)
+        self.ax.clear()
+
+        # Build axis labels with units
+        col_list = self._data_model.col_list
+        unit_list = self._data_model.get_units()
+        x_unit = self._get_unit_for_col(self.col_x, col_list, unit_list)
+        y_unit = self._get_unit_for_col(self.col_y, col_list, unit_list)
+        self.ax.set_xlabel(f"{self.col_x} ({x_unit})")
+        self.ax.set_ylabel(f"{self.col_y} ({y_unit})")
+
+        x = self._data_model.get_col_transformed(self.col_x)
+        y = self._data_model.get_col_transformed(self.col_y)
         self.fig.tight_layout()
 
-        pointBefore = self.db_manager.pointBefore
-        pointAfter = self.db_manager.pointAfter
+        point_before = self._data_model.point_before
+        point_after = self._data_model.point_after
 
         self.ax.plot(
-            x[:pointBefore + 1],
-            y[:pointBefore + 1],
+            x[:point_before + 1],
+            y[:point_before + 1],
             "gray", marker="*", linestyle=""
         )
         self.ax.plot(
-            x[pointAfter:],
-            y[pointAfter:],
+            x[point_after:],
+            y[point_after:],
             "gray", marker="*", linestyle=""
         )
         self.ax.plot(
-            x[pointBefore:pointAfter + 1],
-            y[pointBefore:pointAfter + 1],
+            x[point_before:point_after + 1],
+            y[point_before:point_after + 1],
             "r*", linestyle="-"
         )
 
         self.canvas.draw_idle()
 
     def onclick(self, event):
+        if self._data_model is None:
+            return
         if event.inaxes != self.ax:
             return
         if event.xdata is None or event.ydata is None:
             return
         if self.toolbar.mode != "":
             return
-        if self.col_x == "" or self.col_y == "":
+        if not self.col_x or not self.col_y:
             return
-        
-        x = self.db_manager.get_col_transformed(self.col_x)
-        y = self.db_manager.get_col_transformed(self.col_y)
+
+        x = self._data_model.get_col_transformed(self.col_x)
+        y = self._data_model.get_col_transformed(self.col_y)
 
         points = np.column_stack([x, y])
         points_px = self.ax.transData.transform(points)
@@ -113,10 +128,18 @@ class PlotWidget(QWidget):
 
         self.draw_main_plot()
 
+    @staticmethod
+    def _get_unit_for_col(col, col_list, unit_list):
+        for n, name in enumerate(col_list):
+            if col == name:
+                return unit_list[n]
+        return ""
+
+
 class ColPlot(QWidget):
     col_selected = pyqtSignal(object)
 
-    def __init__(self,axis,col_list,col_init):
+    def __init__(self, axis, col_list, col_init):
         super().__init__()
         self.axis = axis
         self.col_list = col_list
@@ -131,7 +154,4 @@ class ColPlot(QWidget):
             0,
             False
         )
-        self.col_selected.emit(self)
-
-    def get_col(self):
         self.col_selected.emit(self)
