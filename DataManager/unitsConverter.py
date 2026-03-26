@@ -1,17 +1,21 @@
-from enum import Enum
-
+import yaml, pprint
 
 class Units:
-    #Base units
-    base_units = {"Time":"s","Length":"mm","Force":"N","Temperature":"°C","Pressure":"bar","Strain":"MPa","None":"-"}
+    base_units = {}
+    possible_units = {}
 
-    #Possible units
-    possible_units = {"Time":{"sec":1,"s":1,"min":60,"h":3600},
-                      "Length":{"um":0.001,"mm":1,"cm":10,"m":1000},
-                      "Force":{"N":1,"kN":1000},
-                      "Temperature":{"°C":1},
-                      "Pressure":{"bar":1,"N/mm²":10,"kN/mm²":10000},
-                      "Strain":{"MPa":1,"N/mm²":1,"kN/mm²":1000}}
+    def __init__(self):
+        if not self.base_units:
+            self.get_units_config()
+    @classmethod
+    def get_units_config(cls):
+        with open("DataManager/units_config.yaml", "r", encoding="utf-8") as f:
+            data = yaml.safe_load(f)
+
+        # --- Extract YAML data ---
+        cls.base_units = data.get("base_units", {})
+        cls.possible_units = data.get("possible_units", {})
+        cls.pysical_quantity_unit = data.get("pysical_quantity_unit",{})
 
     @classmethod
     def set_base_units(cls,**kwargs):
@@ -38,10 +42,11 @@ class Units:
             return False
             
     @classmethod
-    def transform_unit_to_base(cls,unit_type,unit):
-        if unit_type == None:
+    def transform_unit_to_base(cls,name,unit):
+        unit_type = cls.get_unit_type(name)
+        if unit_type == "None" or unit_type == None:
             base_factor = 1
-            base = "None"
+            base = cls.base_units["None"]
         elif cls.test_if_base_unit(unit_type,unit):
             base = cls.base_units[unit_type]
             base_factor = 1
@@ -50,38 +55,11 @@ class Units:
             base_mult = cls.possible_units[unit_type][base]
             curent_mult = cls.possible_units[unit_type][unit]
             base_factor = base_mult*curent_mult
-        return base_factor, base
+        return 1/base_factor, base
     
-class Pysical_Quantity_to_Unit(Enum):
-    Temps = "Time"
-    AxialDisplacement = "Length"
-    AxialGages = "Length"
-    AxialExtensoRadial = "Length"
-    AxialExtensoL = "Length"
-    AxialExtensoE1 = "Length"
-    AxialExtensoaxialCalcule = "Length"
-    AxialExtensoradialCalcule = "Length"
-    AxialSiaxes = "Force"
-    AxialForce = "Force"
-    Temperature = "Temperature"
-    Pression = "Pressure"
-    AxialContrainte = "Strain"
-    AxialStrain = "Strain"
-    dPhiphi0 = None
-    dPhiphi0S = None
-    ZPhiSPhiL = None
-    dll0 = None
-    dE1l0 = None
-    R1 = None 
-    R2 = None
-    G1 = None
-    G2 = None
-
-    @staticmethod
-    def get(value):
-        try:
-            # If the value exists in the enum, return it
-            return Pysical_Quantity_to_Unit[value].value
-        except KeyError:
-            # If not, return a default string
-            print(f"{value} is not a valid column name registered in Pysical_Quantity_to_Unit") 
+    @classmethod
+    def get_unit_type(cls,name):
+        for key, values in cls.pysical_quantity_unit.items():
+            if name in values:
+                return key
+        return None

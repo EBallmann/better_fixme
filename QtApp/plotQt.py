@@ -45,7 +45,7 @@ class PlotWidget(QWidget):
 
     def get_units(self,col):
         col_list = self.main_window.db.col_list
-        unit_list = self.main_window.db.units_list
+        unit_list = self.main_window.db.get_units()
         for n, i in enumerate(col_list):
             if col == i:
                 return unit_list[n]

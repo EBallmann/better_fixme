@@ -1,13 +1,13 @@
-import os, ast, yaml
+import os, ast, yaml, pathlib, pprint
 import numpy as np
 import pandas as pd
 
     
-def import_info(path):
-    if not path.exists():
-        yaml_file = os.path.join(path,"fixme_info.yaml")
+def load_yaml_file(path):
+    if path.exists():
+        yaml_file = path.joinpath("fixme_info.yaml")
     else:
-        return print("No fixme_info.yaml file found")
+        raise Exception("No fixme_info.yaml file found")
     with open(yaml_file, "r", encoding="utf-8") as f:
         data = yaml.safe_load(f)
 
@@ -20,7 +20,6 @@ def import_info(path):
 
     point_start = int(data_range.get("first_point", 0))
     point_end = int(data_range.get("last_point", 0))
-
 
     return delta_list, scale_list, point_start, point_end
 
@@ -54,7 +53,8 @@ def load_raw_file(path):
     return df
 
 def main(path):
-    delta_list, scale_list, start, end = import_info(path)
+    path = pathlib.Path(path)
+    delta_list, scale_list, start, end = load_yaml_file(path)
     df = load_raw_file(path)
     df = df.astype(float)
     scale = pd.Series(scale_list, index=df.columns)

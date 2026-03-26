@@ -1,9 +1,8 @@
 from PyQt5.QtWidgets import (
-    QWidget, QPushButton, QLabel, QVBoxLayout, QHBoxLayout, QDoubleSpinBox, QRadioButton,
-    QMenu, QWidgetAction, QRadioButton, QButtonGroup, QDialog, QComboBox, QLineEdit
+    QWidget, QPushButton, QLabel, QVBoxLayout, QHBoxLayout, QDoubleSpinBox, QRadioButton, QTableWidget,
+    QMenu, QWidgetAction, QRadioButton, QButtonGroup, QDialog, QHeaderView, QLineEdit
 )
 from PyQt5.QtCore import pyqtSignal
-
 
 #Code for helper functions to organize the buttons
 class ColSelect(QWidget):
@@ -187,7 +186,7 @@ class CollapsibleBox(QWidget):
             self.toggle_button.setChecked(False)
 
         self.toggle_button.clicked.connect(self.toggle)
-
+        
         self.content_area = QWidget()
         self.content_layout = QVBoxLayout(self.content_area)
         self.content_layout.setContentsMargins(10, 1, 10, 1)
@@ -209,7 +208,8 @@ class CollapsibleBox(QWidget):
                 background-color: #ddd;
             }
         """)
-
+        self.toggle()
+        
     def toggle(self):
         visible = self.toggle_button.isChecked()
         self.content_area.setVisible(visible)
@@ -220,3 +220,76 @@ class CollapsibleBox(QWidget):
 
     def addLayout(self, layout):
         self.content_layout.addLayout(layout)
+
+class CreateTable(QTableWidget):
+    def __init__(self,headers,parent):
+        super().__init__()
+        self.parent = parent
+        self.setColumnCount(len(headers))
+        self.setHorizontalHeaderLabels(headers)
+        self.horizontalHeader().setStretchLastSection(True)
+        self.verticalHeader().setVisible(False)
+        self.setSelectionBehavior(self.SelectRows)
+
+    def update_table_height(self):
+        rows = self.rowCount()
+        self.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeToContents)
+        if rows == 0:
+            self.setFixedHeight(0)
+            return
+
+        row_height = self.verticalHeader().defaultSectionSize()
+        header_height = self.horizontalHeader().height()
+
+        max_rows = 6
+        visible_rows = min(rows, max_rows)
+
+        height = header_height + row_height * visible_rows + 2
+        self.setFixedHeight(height)
+
+
+class UnitOtherDialog(QDialog):
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Custom Unit")
+
+        layout = QVBoxLayout()
+
+        # Unit name
+        name_layout = QHBoxLayout()
+        name_label = QLabel("Unit name:")
+        self.name_edit = QLineEdit()
+        name_layout.addWidget(name_label)
+        name_layout.addWidget(self.name_edit)
+
+        # Factor
+        factor_layout = QHBoxLayout()
+        factor_label = QLabel("Conversion factor:")
+        self.factor_spin = QDoubleSpinBox()
+        self.factor_spin.setDecimals(6)
+        self.factor_spin.setRange(-1e9, 1e9)
+        self.factor_spin.setValue(1.0)
+        factor_layout.addWidget(factor_label)
+        factor_layout.addWidget(self.factor_spin)
+
+        # Buttons
+        button_layout = QHBoxLayout()
+        ok_button = QPushButton("OK")
+        cancel_button = QPushButton("Cancel")
+
+        ok_button.clicked.connect(self.accept)
+        cancel_button.clicked.connect(self.reject)
+
+        button_layout.addWidget(ok_button)
+        button_layout.addWidget(cancel_button)
+
+        # Add everything
+        layout.addLayout(name_layout)
+        layout.addLayout(factor_layout)
+        layout.addLayout(button_layout)
+
+        self.setLayout(layout)
+
+    def get_values(self):
+        return self.name_edit.text(), self.factor_spin.value()
+    

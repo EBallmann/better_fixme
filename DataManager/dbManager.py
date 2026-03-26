@@ -5,7 +5,7 @@ import matplotlib.pyplot as plt
 from PyQt5.QtCore import pyqtSignal, QObject
 from PyQt5.QtWidgets import QMessageBox
 from pathlib import Path
-
+from .unitsConverter import Units
 
 class DbObject(QObject):
     draw = pyqtSignal()
@@ -18,12 +18,15 @@ class DbObject(QObject):
         self.delta_df = np.zeros(len(col))
         self.scale_df = np.ones(len(col))
         self.units_list = units
+        self.new_units_list = units
+        self.new_units_scale = np.ones(len(col))
         self.pointBefore = 0
         self.pointAfter = len(self.df) - 1
         self.updated_col_names = {}
         for i in self.col_list:
             self.updated_col_names[i] = ""
-
+        
+        
     def __str__(self):
         pass
     
@@ -35,8 +38,12 @@ class DbObject(QObject):
         for n,item in enumerate(self.col_list):
             if col == item:
                 break
-        self.col_scaled = [i * self.scale_df[n] for i in self.get_col(col)]
-        self.col_plus_delta = [i + self.delta_df[n] for i in self.col_scaled]
+        if self.main_window.show_new_units:
+            scale = self.new_units_scale[n]
+        else:
+            scale = 1
+        self.col_scaled = [i * self.scale_df[n] / scale for i in self.get_col(col)]
+        self.col_plus_delta = [i + self.delta_df[n] / scale for i in self.col_scaled]
         return self.col_plus_delta
     
     def get_col(self,col):
@@ -50,7 +57,11 @@ class DbObject(QObject):
             col = self.main_window.plot_widget.col_y
         for n,item in enumerate(self.col_list):
             if col == item:
-                self.delta_df[n]+=val
+                if self.main_window.show_new_units:
+                    scale = self.new_units_scale[n]
+                else:
+                    scale = 1
+                self.delta_df[n]+=val*scale
         if col == "": return
         self.draw.emit()
 
@@ -90,6 +101,12 @@ class DbObject(QObject):
     def set_after(self,id):
         self.pointAfter = id
     
+    def get_units(self):
+        if self.main_window.show_new_units:
+            return self.new_units_list
+        else:
+            return self.units_list
+
     def reset_before_after(self):
         self.pointAfter = len(self.df)-1
         self.pointBefore = 0
@@ -135,10 +152,12 @@ class SaveManeger:
                 )
             ]
         }
-
+        yaml_str = yaml.dump(data, sort_keys=False, allow_unicode=True, Dumper=BlankLineDumper)
+        yaml_str = yaml_str.replace("first_point:", "first_point:").replace("\n\n  last_point:", "\n  last_point:")
+        yaml_str = yaml_str.replace("columns:\n\n", "columns:\n")
         with open(self.path, "w", encoding="utf-8") as f:
-            yaml.safe_dump(data, f, sort_keys=False, allow_unicode=True)
-
+            f.write(yaml_str)
+            
     def load(self, db):
         if not self.path.exists():
             return QMessageBox().information(
@@ -174,3 +193,27 @@ class SaveManeger:
                 "Columns don't match",
                 "The columns name or units in the YAML file are not the same as in the .raw file"
             )
+
+class BlankLineDumper(yaml.SafeDumper):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._in_sequence = False
+        self._first_item = True
+
+    def write_line_break(self, data=None):
+        super().write_line_break(data)
+
+        if self._in_sequence and len(self.indents) == 2:
+            if self._first_item:
+                self._first_item = False
+            else:
+                super().write_line_break()
+        elif len(self.indents) == 1:
+            super().write_line_break()
+
+    def increase_indent(self, flow=False, indentless=False):
+        if not flow and not indentless:
+            if len(self.indents) == 1:
+                self._in_sequence = True
+                self._first_item = True
+        return super().increase_indent(flow, indentless)
