@@ -1,7 +1,6 @@
 import os, ast, yaml, pathlib, pprint
 import numpy as np
 import pandas as pd
-
     
 def load_yaml_file(path):
     if path.exists():
@@ -21,7 +20,12 @@ def load_yaml_file(path):
     point_start = int(data_range.get("first_point", 0))
     point_end = int(data_range.get("last_point", 0))
 
-    return delta_list, scale_list, point_start, point_end
+    old_names = [col["old_name"] for col in columns]
+    old_units = [col["old_unit"] for col in columns]
+    new_names = [col["new_name"] for col in columns]
+    new_units = [col["new_unit"] for col in columns]
+
+    return delta_list, scale_list, point_start, point_end, old_names, old_units, new_names, new_units
 
 def load_raw_file(path):
     if os.path.split(path)[1] == ['']:
@@ -54,14 +58,17 @@ def load_raw_file(path):
 
 def main(path):
     path = pathlib.Path(path)
-    delta_list, scale_list, start, end = load_yaml_file(path)
+    delta_list, scale_list, start, end, old_names, old_units, new_names, new_units = load_yaml_file(path)
     df = load_raw_file(path)
     df = df.astype(float)
     scale = pd.Series(scale_list, index=df.columns)
     delta = pd.Series(delta_list, index=df.columns)
 
-    df.iloc[start:end] = df.iloc[start:end].mul(scale).add(delta)
-
+    df.iloc[start:end] = df.iloc[start:end].divide(scale).add(delta)
+    print(old_units)
+    print(new_units)
+    print(scale_list)
+    print(delta_list)
     return df
 
 path = "/home/eballmanndecampos/PhD/07 - code/better_fixme/X70P_mST_TDP_BM_P25_AIR_E5_MI0017"

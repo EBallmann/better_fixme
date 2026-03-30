@@ -75,10 +75,10 @@ class MainWindow(QMainWindow):
         grupRenamed.addWidget(QLabel("Non renamed columns will have the same name as in the .raw"))
         grupRenamed.addWidget(self.renaming_table)
 
-        grupUnits = CollapsibleBox("Update units", checked=True)
+        grupUnits = CollapsibleBox("Update units", checked=False)
         grupUnits.addWidget(self.units_table)
 
-        grupSaveLoad = CollapsibleBox("Save/Load changes")
+        grupSaveLoad = CollapsibleBox("Save/Load changes",checked=False)
         _grupSaveLoad = QHBoxLayout() 
         _grupSaveLoad.addWidget(self.save_btn) 
         _grupSaveLoad.addWidget(self.load_btn) 
@@ -108,7 +108,7 @@ class MainWindow(QMainWindow):
         controls.addWidget(grupRenamed)
         controls.addWidget(grupUnits)
         controls.addWidget(grupSaveLoad)
-        controls.addWidget(self.test)
+        #controls.addWidget(self.test)
         controls.addStretch()
 
     def temp_func(self):
@@ -168,14 +168,62 @@ class MainWindow(QMainWindow):
         self.db.updated_col_names[old] = new
 
     def get_active_renamed_columns(self):
-        active = []
+        active = {}
         for row in range(self.renaming_table.rowCount()):
-            checkbox = self.renaming_table.cellWidget(row, 2).layout().itemAt(0).widget()
+            checkbox = self.renaming_table.cellWidget(row, 1).layout().itemAt(0).widget()
             if checkbox.isChecked():
                 old = self.renaming_table.item(row, 0).text()
-                new = self.renaming_table.item(row, 1).text()
-                active.append((old, new))
+                new = self.renaming_table.item(row, 2).text()
+                active[old] = new
+        for name in self.db.col_list:
+            if name not in active.keys():
+                self.db.updated_col_names[name] = ""
+                self.db.to_dat[name] = False
+            else:
+                self.db.updated_col_names[name] = active[name]
+                self.db.to_dat[name] = True
         return active
+
+    def update_tables(self):
+        for row, name in enumerate(self.db.col_list): 
+            raw_name = QTableWidgetItem(name)
+            raw_unit = QTableWidgetItem(self.db.units_list[row])
+            new_unit = QTableWidgetItem(self.db.new_units_list[row])
+            factor = QTableWidgetItem(str(self.db.new_units_scale[row]))
+        
+            raw_name.setFlags(raw_name.flags() & ~Qt.ItemIsEditable)
+            raw_unit.setFlags(raw_unit.flags() & ~Qt.ItemIsEditable)
+            new_unit.setFlags(raw_unit.flags() | Qt.ItemIsEditable)
+            factor.setFlags(raw_unit.flags() & ~Qt.ItemIsEditable)
+
+            self.units_table.setItem(row, 0, raw_name)
+            self.units_table.setItem(row, 1, raw_unit)
+            self.units_table.setItem(row, 2, new_unit)
+            self.units_table.setItem(row, 3, factor)
+
+            old_name = QTableWidgetItem(name)
+            new_item = QTableWidgetItem(self.db.updated_col_names[name])
+            check_item = QTableWidgetItem()
+            widget = QWidget()
+            checkbox = QCheckBox()
+
+            layout = QHBoxLayout()
+            layout.addWidget(checkbox)
+            layout.setContentsMargins(0, 0, 0, 0)
+            layout.setAlignment(Qt.AlignCenter)
+            widget.setLayout(layout)
+
+            widget.setMinimumSize(30,30)
+            checkbox.setChecked(self.db.to_dat[name])
+            new_item.setFlags(new_item.flags() | Qt.ItemIsEditable)
+            check_item.setFlags(Qt.ItemIsUserCheckable | Qt.ItemIsEnabled)
+            checkbox.setChecked(self.db.to_dat[name])
+
+            self.renaming_table.setItem(row, 0, old_name)
+            self.renaming_table.setCellWidget(row, 1, widget)
+            self.renaming_table.setItem(row, 2, new_item)
+
+
 
     def refresh_units_table(self):
         self.units_table.setRowCount(0)

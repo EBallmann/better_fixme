@@ -223,7 +223,7 @@ class CollapsibleBox(QWidget):
 
 class CreateTable(QTableWidget):
     def __init__(self,headers,parent):
-        super().__init__()
+        super().__init__(parent)
         self.parent = parent
         self.setColumnCount(len(headers))
         self.setHorizontalHeaderLabels(headers)

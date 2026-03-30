@@ -22,7 +22,7 @@ if __name__ == "__main__":
     app = QApplication(sys.argv)
     app.setApplicationName("Data editor")
     input_path = get_input_path()
-    input_path = "X70P_mST_TDP_BM_P25_AIR_E5_MI0017/"
+    input_path = ""
     window = MainWindow(input_path)
     window.show()
     sys.exit(app.exec_())

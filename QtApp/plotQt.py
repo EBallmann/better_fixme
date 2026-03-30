@@ -80,8 +80,9 @@ class PlotWidget(QWidget):
             y[pointBefore:pointAfter + 1],
             "r*", linestyle="-"
         )
-
+        
         self.canvas.draw_idle()
+        self.fig.tight_layout()
 
     def onclick(self, event):
         if event.inaxes != self.ax:

@@ -19,12 +19,14 @@ class DbObject(QObject):
         self.scale_df = np.ones(len(col))
         self.units_list = units
         self.new_units_list = units
-        self.new_units_scale = np.ones(len(col))
+        self.new_units_scale = [1.0]*len(col)
         self.pointBefore = 0
         self.pointAfter = len(self.df) - 1
         self.updated_col_names = {}
+        self.to_dat = {}
         for i in self.col_list:
             self.updated_col_names[i] = ""
+            self.to_dat[i] = False
         
         
     def __str__(self):
@@ -122,6 +124,14 @@ class SaveManeger:
         self.parent = parent
         self.path = Path(self.parent.input.get_input_path()).parent.joinpath("fixme_info.yaml")
     def save(self, db):
+        self.parent.get_active_renamed_columns()
+        new_names = []
+        for name in db.col_list:
+            if db.updated_col_names[name] != "":
+                new_names.append(db.updated_col_names[name])
+            else:
+                new_names.append(name)
+
         if self.path.exists():
             popup = QMessageBox().question(
                 self.parent,
@@ -131,24 +141,32 @@ class SaveManeger:
             )
             if popup != QMessageBox.StandardButton.Save:
                 return
-
         data = {
             "data_range": {
                 "first_point": db.pointBefore,
                 "last_point": db.pointAfter,
             },
+
             "columns": [
                 {
-                    "name": name,
-                    "unit": unit,
+                    "old_name": old_name,
+                    "new_name": new_name,
+                    "old_unit": old_unit,
+                    "new_unit": new_unit,
+                    "to_dat": to_dat,
                     "displacement": disp,
                     "scale": scale
                 }
-                for name, unit, disp, scale in zip(
+
+                for old_name,new_name, old_unit, new_unit, to_dat, disp, scale in zip(
                     db.col_list,
+                    new_names,
                     db.units_list,
+                    db.new_units_list,
+                    [db.to_dat[name] for name in db.col_list],
                     db.delta_df.tolist(),
-                    db.scale_df.tolist()
+                    [db.scale_df.tolist()[n]*db.new_units_scale[n] for n in range(len(db.scale_df))]
+                    
                 )
             ]
         }
@@ -173,18 +191,45 @@ class SaveManeger:
         data_range = data.get("data_range", {})
         columns = data.get("columns", [])
 
-        loaded_names = [col["name"] for col in columns]
-        loaded_units = [col["unit"] for col in columns]
+        old_names = [col["old_name"] for col in columns]
+        old_units = [col["old_unit"] for col in columns]
+        new_names = [col["new_name"] for col in columns]
+        new_units = [col["new_unit"] for col in columns]
+        displacements = [col["displacement"] for col in columns]
+        scale_units = [1 for _ in columns]
+        scales = [col["scale"] for col in columns]
+        
+        for n in range(len(old_names)):
+            if new_names[n] == old_names[n]:
+                new_names[n] = ""
+
+        for n, old_unit in enumerate(old_units):
+            if old_unit == new_units[n]:
+                scale_units[n] = 1
+            else:
+                for units in Units.possible_units.values():
+                    for unit, mult in units.items():
+                        if unit == old_unit:
+                            old = mult
+                        elif unit == new_units[n]:
+                            new = mult
+                scale_units[n] = new/old
+                scales[n] = scales[n]/scale_units[n]
 
         # --- Check compatibility ---
-        if (db.col_list == loaded_names) and (db.units_list == loaded_units):
+        if (db.col_list == old_names) and (db.units_list == old_units):
 
-            db.delta_df = np.array([col["displacement"] for col in columns])
-            db.scale_df = np.array([col["scale"] for col in columns])
+            db.delta_df = np.array(displacements)
+            db.new_units_scale = scale_units
+            db.scale_df = np.array(scales)
+            db.new_units_list = new_units
+            db.updated_col_names = {old: new for old, new in zip(old_names, new_names)}
+            db.to_dat = {col["old_name"]: col["to_dat"] for col in columns}
 
             db.pointBefore = int(data_range.get("first_point", 0))
             db.pointAfter = int(data_range.get("last_point", 0))
 
+            self.parent.update_tables()
             db.draw.emit()
 
         else:
