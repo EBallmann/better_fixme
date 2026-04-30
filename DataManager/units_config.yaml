@@ -1,0 +1,83 @@
+base_units:
+  Time: s
+  Length: mm
+  Force: N
+  Temperature: "°C"
+  Pressure: bar
+  Strain: MPa
+  None: "-"
+
+possible_units:
+  Time:
+    ms: 0.001
+    sec: 1
+    s: 1
+    min: 60
+    h: 3600
+
+  Length:
+    um: 0.001
+    mm: 1
+    cm: 10
+    m: 1000
+
+  Force:
+    N: 1
+    kN: 1000
+
+  Temperature:
+    "°C": 1
+
+  Pressure:
+    bar: 1
+    "N/mm²": 10
+    "kN/mm²": 10000
+
+  Strain:
+    MPa: 1
+    "N/mm²": 1
+    "kN/mm²": 1000
+
+pysical_quantity_unit:
+  Time:
+    - Temps
+    - Temps d'execution
+
+  Length:
+    - Axial Displacement
+    - Axial Gages
+    - Axial Extenso radial
+    - Axial Extenso L
+    - Axial Extenso E1
+    - Axial Extenso axial calcule
+    - Axial Extenso radial calcule
+    - Axial LLOD0
+    - Axial LLOD1
+    - Axial CTOA
+    - Axial CMOD_B 
+
+  Force:
+    - Axial Siaxes
+    - Axial Force
+
+  Temperature:
+    - Temperature
+
+  Pressure:
+    - Pression
+
+  Strain:
+    - Axial Contrainte
+    - Axial Strain
+
+  None:
+    - dPhi_phi0
+    - dl_l0
+    - dE1_l0
+    - R1
+    - R2
+    - G1
+    - G2
+    - Icode
+
+  

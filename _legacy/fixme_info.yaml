@@ -1,0 +1,116 @@
+data_range:
+  first_point: 0
+  last_point: 116655
+
+columns:
+- old_name: Temps
+  new_name: Temps
+  old_unit: sec
+  new_unit: min
+  to_dat: false
+  displacement: 0.0
+  scale: 60.0
+
+- old_name: Axial Displacement
+  new_name: Axial Displacement
+  old_unit: mm
+  new_unit: mm
+  to_dat: false
+  displacement: 0.0
+  scale: 1.0
+
+- old_name: Axial Gages
+  new_name: Axial Gages
+  old_unit: mm
+  new_unit: mm
+  to_dat: false
+  displacement: 0.0
+  scale: 1.0
+
+- old_name: Axial Extenso L
+  new_name: Axial Extenso L
+  old_unit: mm
+  new_unit: mm
+  to_dat: false
+  displacement: 0.0
+  scale: 1.0
+
+- old_name: Axial Extenso radial
+  new_name: Axial Extenso radial
+  old_unit: mm
+  new_unit: mm
+  to_dat: false
+  displacement: 0.0
+  scale: 1.0
+
+- old_name: Axial Extenso E1
+  new_name: Axial Extenso E1
+  old_unit: mm
+  new_unit: mm
+  to_dat: false
+  displacement: 0.0
+  scale: 1.0
+
+- old_name: Axial Siaxes
+  new_name: Axial Siaxes
+  old_unit: N
+  new_unit: N
+  to_dat: false
+  displacement: 0.0
+  scale: 1.0
+
+- old_name: Axial Force
+  new_name: Axial Force
+  old_unit: N
+  new_unit: N
+  to_dat: false
+  displacement: 0.0
+  scale: 1.0
+
+- old_name: Temperature
+  new_name: Temperature
+  old_unit: °C
+  new_unit: °C
+  to_dat: false
+  displacement: 0.0
+  scale: 1.0
+
+- old_name: Pression
+  new_name: Pression
+  old_unit: N/mm²
+  new_unit: bar
+  to_dat: false
+  displacement: 0.0
+  scale: 0.1
+
+- old_name: Axial Contrainte
+  new_name: Axial Contrainte
+  old_unit: N/mm²
+  new_unit: MPa
+  to_dat: false
+  displacement: 0.0
+  scale: 1.0
+
+- old_name: dPhi_phi0
+  new_name: dPhi_phi0
+  old_unit: decompte
+  new_unit: '-'
+  to_dat: false
+  displacement: 0.0
+  scale: 1.0
+
+- old_name: dl_l0
+  new_name: dl_l0
+  old_unit: decompte
+  new_unit: '-'
+  to_dat: false
+  displacement: 0.0
+  scale: 1.0
+
+- old_name: dE1_l0
+  new_name: dE1_l0
+  old_unit: decompte
+  new_unit: '-'
+  to_dat: false
+  displacement: 0.0
+  scale: 1.0
