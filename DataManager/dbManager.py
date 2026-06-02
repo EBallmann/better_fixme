@@ -43,6 +43,9 @@ class DbObject:
     def add_displacement(self,col,value):
         self.displacements[col] += value
 
+    def set_displacement(self,col,value):
+        self.displacements[col] = value
+
     def reset_displacement(self,col1, col2):
         self.displacements[col1] = 0
         self.displacements[col2] = 0
@@ -121,14 +124,14 @@ class DbObject:
             scale = self.scales[col]
         else:
             scale = 1
-        col_transformed = (values + self.displacements[col]) / scale
+        col_transformed = (values - self.displacements[col]) / scale
         return col_transformed.tolist()
     
     
 
 class SaveManager:
     @staticmethod
-    def save(db: DbObject, message_save_cancel):
+    def save_yaml(db: DbObject, message_save_cancel):
         yaml_path = Path(db.path).parent.joinpath("fixme_info.yaml")
         if yaml_path.exists():
             save_overwrite = message_save_cancel(
@@ -180,7 +183,7 @@ class SaveManager:
             f.write(yaml_str)
     
     @staticmethod
-    def load(db: DbObject, message_information):
+    def load_yaml(db: DbObject, message_information):
         yaml_path = Path(db.path).parent.joinpath("fixme_info.yaml")
         if not yaml_path.exists():
             return message_information(

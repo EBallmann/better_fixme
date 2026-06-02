@@ -39,7 +39,7 @@ class UI(ABC):
         pass
 
     def save_fixme_info(self, db: DbObject):
-        SaveManager.save(db, self.message_save_cancel)
+        SaveManager.save_yaml(db, self.message_save_cancel)
 
     def load_fixme_info(self, db: DbObject):
         SaveManager.load(db, self.message_information)
@@ -53,6 +53,16 @@ class UI(ABC):
             return self.message_critical("No data", "No data loaded from the file.")
         return DbObject(db)
     
+    def template_function(self):
+        #to be changed to load from a file and to be changeable in the options menu
+        template_params = {
+            "New name": True,
+            "New unit": True,
+            "To dat": True,
+            "Displacement": False,
+            "Scale": True
+        }
+        return template_params
 
 class CLI(UI):
     NotImplemented
@@ -92,19 +102,23 @@ class GUI(UI):
         sys.exit(self.app.exec_())
 
     def connections(self):
-        self.window.input_btn.clicked.connect(self.load_db)
+        self.window.open_action.triggered.connect(self.load_db)
+        self.window.save_action.triggered.connect(self.save_yaml)
+        self.window.load_action.triggered.connect(self.load_yaml)
         self.window.x_axis_bnt.clicked.connect(lambda: self.set_axis("X"))
         self.window.y_axis_bnt.clicked.connect(lambda: self.set_axis("Y"))
         self.window.b_a_btn.before_after.connect(self.plot.setMode)
         self.window.reset_b_a_btn.clicked.connect(self.reset_before_after)
-        self.window.reset_btn.clicked.connect(self.reset_displacement)
-        self.window.save_btn.clicked.connect(self.save)
-        self.window.load_btn.clicked.connect(self.load)
+        self.window.x_to_zero_btn.clicked.connect(lambda: self.zero_displacement("X"))
+        self.window.y_to_zero_btn.clicked.connect(lambda: self.zero_displacement("Y"))
         self.plot.canvas.mpl_connect("button_press_event", self.plot_onclick)
-        self.window.arrows_bnt.add_delta.connect(self.add_delta)
+        self.window.arrows_bnt.add_delta.connect(self.add_delta)    
         self.window.renaming_table.itemChanged.connect(self.renamed_table_changed)
         self.window.update_dat.connect(self.dat_checkbox_changed)
         self.window.test_btn.clicked.connect(self.test)
+        self.window.customise_template_action.triggered.connect(lambda: self.window.customise_template(self.template_function()))
+
+#region message functions
 
     def message_information(self, title, text):
         QMessageBox.information(self.parent, title, text)
@@ -118,7 +132,10 @@ class GUI(UI):
     def message_save_cancel(self, title, text):
         reply = QMessageBox.question(self.parent, title, text, QMessageBox.Save | QMessageBox.Cancel)
         return reply == QMessageBox.Save
-    
+
+#endregion
+
+#region file functions
     def open_raw_file(self):
         filepath, _ = QFileDialog.getOpenFileName(
             self.parent,
@@ -130,6 +147,33 @@ class GUI(UI):
             return None
         return filepath
 
+    def save_yaml(self):
+        SaveManager.save_yaml(self.curent_db, self.message_save_cancel)
+
+    def load_yaml(self):
+        if self.curent_db is None:
+            return self.message_warning("No data", "Please load a .raw file first.")
+        metadata = SaveManager.load_yaml(self.curent_db, self.message_save_cancel)
+        metadata["path"] = self.curent_db.path
+        metadata["name"] = self.curent_db.name
+        
+        self.curent_db.metadata = metadata
+
+        if metadata != None:
+            self.plot_draw()
+        self.update_main_window()
+
+    def load_db(self):
+        path = self.open_raw_file()
+        db = self.load_db_from_path(path)
+        if db is not None:
+            self.loaded_db.append(db) 
+            self.curent_db = db
+        self.update_main_window()
+
+#endregion
+
+#region plot functions
     def plot_draw(self):
         if self.plot.col_x is None or self.plot.col_y is None:
             return
@@ -152,11 +196,29 @@ class GUI(UI):
             self.curent_db.pointBefore = value
         self.plot_draw()
 
+    def set_axis(self, axis):
+        if self.curent_db is None:
+            return self.message_warning("No data", "Please load a .raw file first.")
+        col = ColPlot().select_col(axis, self.curent_db.col_list_raw)
+        if col:
+            if axis == "X":
+                self.col_x = col
+            elif axis == "Y":
+                self.col_y = col
+            col_units = self.curent_db.units()[col]
+            self.window.arrows_bnt.set_step(axis, self.curent_db.get_col_raw(col))
+            self.plot.set_axis(axis, col, col_units)
+            self.plot_draw()
+
+#endregion
+
     def reset_before_after(self):
         if self.curent_db is None:
             return
         self.curent_db.reset_before_after()
         self.plot_draw()
+
+#region displacement functions
 
     def add_delta(self,value,axis):
         if self.curent_db is None:
@@ -182,44 +244,24 @@ class GUI(UI):
             return
         self.plot_draw()
 
-    def set_axis(self, axis):
+    def zero_displacement(self, axis):
         if self.curent_db is None:
             return self.message_warning("No data", "Please load a .raw file first.")
-        col = ColPlot().select_col(axis, self.curent_db.col_list_raw)
+        if axis == "X" and hasattr(self, "col_x"):
+            col = self.col_x
+        elif axis == "Y" and hasattr(self, "col_y"):
+            col = self.col_y
+        else:
+            return
         if col:
-            if axis == "X":
-                self.col_x = col
-            elif axis == "Y":
-                self.col_y = col
-            col_units = self.curent_db.units()[col]
-            self.window.arrows_bnt.set_step(axis, self.curent_db.get_col_raw(col))
-            self.plot.set_axis(axis, col, col_units)
+            pBefore = self.curent_db.pointBefore
+            value = self.curent_db.df.iloc[pBefore, self.curent_db.df.columns.get_loc(col)]
+            self.curent_db.set_displacement(col,value.iloc[0])
             self.plot_draw()
 
-    def save(self):
-        SaveManager.save(self.curent_db, self.message_save_cancel)
+#endregion
 
-    def load(self):
-        if self.curent_db is None:
-            return self.message_warning("No data", "Please load a .raw file first.")
-        metadata = SaveManager.load(self.curent_db, self.message_save_cancel)
-        metadata["path"] = self.curent_db.path
-        metadata["name"] = self.curent_db.name
-        
-        self.curent_db.metadata = metadata
-
-        if metadata != None:
-            self.plot_draw()
-        self.update_main_window()
-
-    def load_db(self):
-        path = self.open_raw_file()
-        db = self.load_db_from_path(path)
-        if db is not None:
-            self.loaded_db.append(db) 
-            self.curent_db = db
-        self.update_main_window()
-
+#region main_window functions
     def update_main_window(self):
         db = self.curent_db
         self.window.renaming_table.blockSignals(True)
@@ -248,7 +290,16 @@ class GUI(UI):
 
     def test(self):
         self.plot_draw()
-        print("Point Before",self.curent_db.pointBefore)
-        print("Point After",self.curent_db.pointAfter)
+        if self.curent_db is not None:
+            print("Point Before",self.curent_db.pointBefore)
+            print("Point After",self.curent_db.pointAfter)
+
+#endregion
+
+#region templeate
+
+#endregion
 
 main = execution_mode("GUI")
+
+#python -m DataManager.QtConnector

@@ -1,16 +1,61 @@
-from PyQt5.QtWidgets import (QMainWindow, QWidget, QPushButton, QVBoxLayout, QHBoxLayout, 
+from PyQt5.QtWidgets import (QAction, QDialog, QInputDialog, QMainWindow, QWidget, QPushButton, QVBoxLayout, QHBoxLayout, 
                              QTableWidgetItem, QCheckBox, QLabel, QScrollArea)
 from PyQt5.QtCore import Qt
-from QtApp import ArrowBtn, BeforeAfter, PlotWidget, CollapsibleBox, CreateTable
+from QtApp import ArrowBtn, BeforeAfter, PlotWidget, CollapsibleBox, CreateTable, MultiSelectDialog
 from PyQt5.QtCore import pyqtSignal
 
 #Code for main window. It works for the UI placement, button conections and as a bridge for other functions
 class MainWindow(QMainWindow):
     update_dat = pyqtSignal(str, bool)
-    def __init__(self, plot_widget:PlotWidget):
+    template_options = pyqtSignal(dict)
+    def __init__(self, plot_widget:PlotWidget, config=None):
         super().__init__()
+        
+        #temp config to be change to be loaded from a file and to be changed in the options menu
+        self.config = {"load_yaml_on_raw_input": True,"use_template": True}
 
-        # ---- Layout ----
+        #region create menu bar
+        menubar = self.menuBar()
+
+        # File menu
+        file_menu = menubar.addMenu("File")
+
+        self.open_action = QAction("Open .raw file", self)
+        self.save_action = QAction("Save yaml", self)
+        self.load_action = QAction("Load yaml", self)
+
+        file_menu.addAction(self.open_action)
+        file_menu.addSeparator()
+        file_menu.addAction(self.save_action)
+        file_menu.addAction(self.load_action)
+
+        # Template menu
+        template_menu = menubar.addMenu("Template")
+
+        self.save_template_action = QAction("Save current as template", self)
+        self.load_template_action = QAction("Load template", self)
+        self.customise_template_action = QAction("Customise template", self)
+
+        template_menu.addAction(self.save_template_action)
+        template_menu.addAction(self.load_template_action)
+        template_menu.addAction(self.customise_template_action)
+        
+        # Options menu
+        options_menu = menubar.addMenu("Options")
+
+        self.use_template_action = QAction("Load last used template on startup",self)
+        self.load_yaml_on_raw_input_action = QAction("Load yaml on .raw input",self)
+
+        self.use_template_action.setCheckable(True)
+        self.use_template_action.setChecked(self.config["use_template"])
+        self.load_yaml_on_raw_input_action.setCheckable(True)
+        self.load_yaml_on_raw_input_action.setChecked(self.config["load_yaml_on_raw_input"])
+
+        options_menu.addAction(self.use_template_action)
+        options_menu.addAction(self.load_yaml_on_raw_input_action)
+        #endregion
+
+        #region Layouts and widgets
         central = QWidget()
         self.setCentralWidget(central)
         main_layout = QHBoxLayout(central)
@@ -28,6 +73,7 @@ class MainWindow(QMainWindow):
         scroll.setWidget(controls_widget)
         scroll.setMinimumWidth(550) 
         
+        # ---- Plot widget ----
         plot_container = QWidget()
         plot_layout = QVBoxLayout(plot_container)
         plot_layout.setContentsMargins(0, 0, 0, 0)
@@ -37,7 +83,7 @@ class MainWindow(QMainWindow):
         main_layout.addWidget(scroll, 1)
         main_layout.addWidget(self.plot_widget, 5)
 
-        self.input_btn =QPushButton("Open .raw file")
+        # ---- Buttons ----
         self.reset_btn = QPushButton("Reset points position")
         self.x_axis_bnt = QPushButton("X axis")
         self.y_axis_bnt = QPushButton("Y axis")
@@ -47,19 +93,26 @@ class MainWindow(QMainWindow):
         self.reset_b_a_btn = QPushButton("Reset cut")
         self.save_btn = QPushButton("Save")
         self.load_btn = QPushButton("Load")
+        self.x_to_zero_btn = QPushButton("Set X to 0")
+        self.y_to_zero_btn = QPushButton("Set Y to 0")
+
+        # ---- Tables -----
 
         self.renaming_table = CreateTable(["Raw col", "Add to .dat", "New col name"],self)
         self.units_table = CreateTable(["Raw col","Raw units", "New units", "Factor"],self)
 
-                # ---- Buttons groups ----
+        # ---- Buttons groups ----
 
-        grupInput = CollapsibleBox("Input")
-        grupInput.addWidget(self.input_btn)
+        grupInput = CollapsibleBox("Axis")
         grupInput.addWidget(self.x_axis_bnt)
         grupInput.addWidget(self.y_axis_bnt)
 
         grupArrows = CollapsibleBox("Ajustment", checked=False)
+        _to_zero_layout = QHBoxLayout()
+        _to_zero_layout.addWidget(self.x_to_zero_btn)
+        _to_zero_layout.addWidget(self.y_to_zero_btn)
         grupArrows.addWidget(self.arrows_bnt)
+        grupArrows.addLayout(_to_zero_layout)
         grupArrows.addWidget(self.reset_btn)
 
         grupCut = CollapsibleBox("Cut points", checked=False)
@@ -72,23 +125,21 @@ class MainWindow(QMainWindow):
 
         grupUnits = CollapsibleBox("Update units", checked=False)
         grupUnits.addWidget(self.units_table)
+        #endregion
 
-        grupSaveLoad = CollapsibleBox("Save/Load changes",checked=False)
-        _grupSaveLoad = QHBoxLayout() 
-        _grupSaveLoad.addWidget(self.save_btn) 
-        _grupSaveLoad.addWidget(self.load_btn) 
-        grupSaveLoad.addLayout(_grupSaveLoad)
-
-        # ---- controls Widget order ----
-        
+        #region wifgets order
         controls.addWidget(grupInput)
         controls.addWidget(grupArrows)
         controls.addWidget(grupCut)
         controls.addWidget(grupRenamed)
         controls.addWidget(grupUnits)
-        controls.addWidget(grupSaveLoad)
         controls.addWidget(self.test_btn)
         controls.addStretch()
+        #endregion
+
+        #region create shortcuts
+        self.save_action.setShortcut("Ctrl+S")
+        #endregion
 
     def renaming_table_rows(self,values,row):
         old = values[0]
@@ -155,7 +206,12 @@ class MainWindow(QMainWindow):
         self.renaming_table.update_table_height()
         self.units_table.update_table_height()
 
-
+    def customise_template(self, options):
+        dialog = MultiSelectDialog(options, self)
+        if dialog.exec_() == QDialog.Accepted:
+            selected_options = dialog.selected_options()
+            print("Selected options:", selected_options)
+            self.template_options.emit(selected_options)
 """
 class MainWindow2(QMainWindow):
     def __init__(self, inputPath=""):

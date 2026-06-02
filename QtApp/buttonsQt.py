@@ -1,5 +1,5 @@
 from PyQt5.QtWidgets import (
-    QWidget, QPushButton, QLabel, QVBoxLayout, QHBoxLayout, QDoubleSpinBox, QTableWidget,
+    QCheckBox, QDialogButtonBox, QWidget, QPushButton, QLabel, QVBoxLayout, QHBoxLayout, QDoubleSpinBox, QTableWidget,
     QButtonGroup, QDialog, QHeaderView, QLineEdit
 )
 from PyQt5.QtCore import pyqtSignal
@@ -15,6 +15,7 @@ class ArrowBtn(QWidget):
 
         top_layout = QHBoxLayout()
         bot_layout = QHBoxLayout()
+
         top_layout.setContentsMargins(0, 0, 0, 0)
         bot_layout.setContentsMargins(0, 0, 0, 0)
 
@@ -34,6 +35,7 @@ class ArrowBtn(QWidget):
         down = QPushButton("↓")
         left = QPushButton("←")
         right = QPushButton("→")
+
 
         dx_layout.addWidget(QLabel("ΔX"))
         dx_layout.addWidget(self.step_x)
@@ -185,6 +187,35 @@ class CreateTable(QTableWidget):
         height = header_height + row_height * visible_rows + 2
         self.setFixedHeight(height)
 
+class MultiSelectDialog(QDialog):
+    def __init__(self, options, parent=None):
+        super().__init__(parent)
+
+        self.setWindowTitle("Choose options")
+        layout = QVBoxLayout(self)
+
+        text = QLabel("Select which data to save in the template")
+        layout.addWidget(text)
+
+        self.checkboxes = []
+
+        for key, value in options.items():
+            cb = QCheckBox(key)
+            cb.setChecked(value)
+            layout.addWidget(cb)
+            self.checkboxes.append(cb)
+
+        buttons = QDialogButtonBox(
+            QDialogButtonBox.Ok | QDialogButtonBox.Cancel
+        )
+
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+
+        layout.addWidget(buttons)
+
+    def selected_options(self):
+        return {cb.text(): cb.isChecked() for cb in self.checkboxes}
 
 class UnitOtherDialog(QDialog):
     def __init__(self, parent=None):

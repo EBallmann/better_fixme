@@ -1,13 +1,14 @@
+# This file is used to test the fixme file and the template customization dialog.
 test_info:
-  name: X70P_mST_TDP_BM_P25_AIR_E5_MI0017
-  path: mST/X70P_mST_TDP_BM_P25_AIR_E5_MI0017/X70P_mST_TDP_BM_P25_AIR_E5_MI0017.raw
-  phi0: 1.2
-  L0: 2.0
-  broken: true
+  name: Null
+  path: Null
+  phi0: 1.2 #default value
+  L0: 2.0 #default value
+  broken: Null
 
 data_range:
   first_point: 0
-  last_point: 116655
+  last_point: Null
 
 columns:
 - old_name: Temps
